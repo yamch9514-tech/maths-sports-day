@@ -383,17 +383,7 @@
       steps: pos === 2 ? [x + ' and ' + a + '° are vertically opposite, so they are equal.', x + ' = ' + a + '°'] : [x + ' and ' + a + '° are on a straight line.', x + ' = 180 ' + MINUS + ' ' + a + ' = ' + res + '°'] };
   } });
 
-  function parallelInfo(p1, p2) {
-    const val = { AR: 0, AL: 1, BL: 0, BR: 1 };
-    const same = val[p1] === val[p2];
-    let why;
-    if (p1 === p2) why = 'They are corresponding angles, so they are equal.';
-    else if ((p1 === 'BL' && p2 === 'AR') || (p1 === 'BR' && p2 === 'AL')) why = 'They are alternate angles, so they are equal.';
-    else if ((p1 === 'BL' && p2 === 'AL') || (p1 === 'BR' && p2 === 'AR')) why = 'They are between the parallel lines on the same side, so they add up to 180°.';
-    else why = same ? 'Use corresponding angles, then vertically opposite angles: they are equal.' : 'Use corresponding angles, then angles on a straight line: they add up to 180°.';
-    return { same: same, why: why };
-  }
-  M.parallelInfo = parallelInfo;
+  const parallelInfo = M.parallelInfo;
   def({ id: 'y7-ang-par', year: Y, topic: 'ang', tier: 3, quick: false, gen: function (r) {
     const th = angNot90(r, 40, 140), pos = ['AR', 'AL', 'BL', 'BR'];
     const p1 = r.pick(pos), p2 = r.pick(pos);
@@ -422,7 +412,7 @@
       ['favourite sport', 'Categorical'], ['temperature at noon', 'Continuous'], ['number of books read last month', 'Discrete'], ['way of travelling to school', 'Categorical']];
     const it = r.pick(items);
     const why = { Categorical: 'It is described with words (categories), not numbers.', Discrete: 'It can only take certain separate values (you can count it).', Continuous: 'It is measured, so it can take any value in a range.' };
-    return { q: 'What type of data is “' + it[0] + '”?', ans: ansMC(it[1], ['Categorical', 'Discrete', 'Continuous'].filter(function (t) { return t !== it[1]; }), r, true), hint: 'Is it words, counted or measured?', steps: [why[it[1]], 'Answer: ' + it[1]] };
+    return { q: 'What type of data is “' + it[0] + '”?', ans: M.ansMCOrdered(['Categorical', 'Discrete', 'Continuous'], it[1], r), hint: 'Is it words, counted or measured?', steps: [why[it[1]], 'Answer: ' + it[1]] };
   } });
 
   def({ id: 'y7-data-sample', year: Y, topic: 'data', tier: 2, quick: false, gen: function (r) {
@@ -537,7 +527,7 @@
       return { q: 'Which is the <i>n</i>th term of this sequence?<br><b>' + seq.join(', ') + ', …</b>', ans: ansMC(a + n, [n + ' + ' + a, a + n + ' + ' + a, (a + 1) + n], r), hint: 'These are multiples of ' + a + '.', steps: ['The terms are the multiples of ' + a + ' (the ' + a + ' times table).', 'So the <i>n</i>th term is ' + a + n + '.'] }; }
     if (t === 1) { const a = r.int(2, 9), seq = [1 + a, 2 + a, 3 + a, 4 + a];
       return { q: 'Which is the <i>n</i>th term of this sequence?<br><b>' + seq.join(', ') + ', …</b>', ans: ansMC(n + ' + ' + a, [n + ' + ' + (a + 1), (a + 1) + n, a + n], r), hint: 'Each term is the position number plus something.', steps: ['1st term = 1 + ' + a + ', 2nd term = 2 + ' + a + ', …', 'So the <i>n</i>th term is ' + n + ' + ' + a + '.'] }; }
-    const a = r.int(1, 5), seq = [1 - a, 2 - a, 3 - a, 4 - a];
+    const a = r.int(2, 5), seq = [1 - a, 2 - a, 3 - a, 4 - a];
     return { q: 'Which is the <i>n</i>th term of this sequence?<br><b>' + seq.map(fmt).join(', ') + ', …</b>', ans: ansMC(n + ' ' + MINUS + ' ' + a, [n + ' + ' + a, a + n, n + ' ' + MINUS + ' ' + (a + 1)], r), hint: 'Each term is ' + a + ' less than its position number.', steps: ['1st term = 1 ' + MINUS + ' ' + a + ' = ' + fmt(1 - a) + ', 2nd term = 2 ' + MINUS + ' ' + a + ' = ' + fmt(2 - a) + ', …', 'So the <i>n</i>th term is ' + n + ' ' + MINUS + ' ' + a + '.'] };
   } });
 
@@ -652,7 +642,7 @@
       ['rolling a 6 on an ordinary six-sided dice', 'Unlikely'], ['rolling a number greater than 1 on an ordinary six-sided dice', 'Likely'], ['picking a red ball from a bag of 9 red balls and 1 blue ball', 'Likely'],
       ['picking a blue ball from a bag of 9 red balls and 1 blue ball', 'Unlikely'], ['rolling an even number on an ordinary six-sided dice', 'Even chance'], ['picking a green ball from a bag of 5 red balls and 5 blue balls', 'Impossible']];
     const e = r.pick(ev), scale = ['Impossible', 'Unlikely', 'Even chance', 'Likely', 'Certain'];
-    return { q: 'Which word best describes the probability of ' + e[0] + '?', ans: ansMC(e[1], scale.filter(function (s) { return s !== e[1]; }), r, true), hint: 'Think about how many outcomes are possible.', steps: ['The best description is “' + e[1].toLowerCase() + '”.'] };
+    return { q: 'Which word best describes the probability of ' + e[0] + '?', ans: M.ansMCOrdered(scale, e[1], r), hint: 'Think about how many outcomes are possible.', steps: ['The best description is “' + e[1].toLowerCase() + '”.'] };
   } });
 
   def({ id: 'y7-prob-bag', year: Y, topic: 'prob', tier: 1, quick: true, gen: function (r) {
@@ -680,6 +670,7 @@
   def({ id: 'y7-prob-spinner', year: Y, topic: 'prob', tier: 3, quick: false, gen: function (r) {
     const N = r.pick([5, 6, 8, 10]), cols = [{ c: 0, t: 'R', w: 'red' }, { c: 1, t: 'B', w: 'blue' }, { c: 2, t: 'G', w: 'green' }, { c: 3, t: 'Y', w: 'yellow' }];
     const labs = []; for (let i = 0; i < N; i++) labs.push(r.pick(cols));
+    if (labs.every(function (l) { return l === labs[0]; })) return null;
     const target = r.pick(labs), k = labs.filter(function (l) { return l === target; }).length, f = fr(k, N);
     return { q: 'This fair spinner has ' + N + ' equal sections. What is the probability that it lands on ' + target.t + ' (' + target.w + ')?', dg: DG.spinner(labs), ans: ansFrac(k, N, 'any', { allowDecimal: true, show: F(k, N) + (f.n !== k ? ' = ' + F(f.n, f.d) : '') }),
       hint: 'Count the sections labelled ' + target.t + '.', steps: [k + ' of the ' + N + ' equal sections ' + (k === 1 ? 'is ' : 'are ') + target.t + '.', 'Probability = ' + F(k, N) + (f.n !== k ? ' = ' + F(f.n, f.d) : '')] };
@@ -774,8 +765,7 @@
   } });
 
   /* ===== Unit 16 Interpreting results ===== */
-  function dataset(r, k, lo, hi) { const d = []; for (let i = 0; i < k; i++) d.push(r.int(lo, hi)); return d; }
-  M.dataset = dataset;
+  const dataset = M.dataset;
   def({ id: 'y7-stats-range', year: Y, topic: 'stats', tier: 1, quick: true, gen: function (r) {
     const d = dataset(r, r.int(5, 7), 2, 40), mx = Math.max.apply(null, d), mn = Math.min.apply(null, d);
     return { q: 'Find the range of these numbers:<br><b>' + d.join(', ') + '</b>', ans: ansNum(mx - mn), hint: 'Range = largest − smallest.', steps: ['Largest = ' + mx + ', smallest = ' + mn, 'Range = ' + mx + ' ' + MINUS + ' ' + mn + ' = ' + (mx - mn)] };

@@ -75,6 +75,14 @@
   // format with sign handling inside expressions: (−3)
   function paren(x) { return x < 0 ? '(' + fmt(x) + ')' : fmt(x); }
   function money(x) { return 'RM' + (Math.round(x * 100) / 100).toFixed(2); }
+  function ord(n) {
+    const j = n % 10, k = n % 100;
+    if (j === 1 && k !== 11) return n + 'st';
+    if (j === 2 && k !== 12) return n + 'nd';
+    if (j === 3 && k !== 13) return n + 'rd';
+    return n + 'th';
+  }
+  function op(b) { return b >= 0 ? ' + ' + fmt(b) : ' ' + MINUS + ' ' + fmt(-b); }
   function roundTo(x, dp) { const m = Math.pow(10, dp); return clean(Math.round(clean(x * m)) / m); }
   function roundSF(x, sf) {
     if (x === 0) return 0;
@@ -153,26 +161,54 @@
     if (extra) Object.keys(extra).forEach(function (k) { a[k] = extra[k]; });
     return a;
   }
+  // keepOrder: pass an array of options in their canonical display order to preserve order;
+  // omitted / non-array values shuffle so the correct answer is never locked to Option A.
   function ansMC(correct, distractors, rng, keepOrder) {
     const opts = [correct];
     distractors.forEach(function (d) { if (opts.indexOf(d) < 0) opts.push(d); });
     const chosen = [opts[0]].concat(rng.shuffle(opts.slice(1)).slice(0, 3));
-    const shown = keepOrder ? opts.filter(function (o) { return chosen.indexOf(o) >= 0; }) : rng.shuffle(chosen);
+    let shown;
+    if (Array.isArray(keepOrder)) {
+      shown = keepOrder.filter(function (o) { return chosen.indexOf(o) >= 0; });
+      chosen.forEach(function (o) { if (shown.indexOf(o) < 0) shown.push(o); });
+    } else {
+      shown = rng.shuffle(chosen);
+    }
+    return { type: 'mc', options: shown, correct: shown.indexOf(correct), show: correct };
+  }
+  function ansMCOrdered(orderedList, correct, rng) {
+    const unique = [];
+    orderedList.forEach(function (o) { if (unique.indexOf(o) < 0) unique.push(o); });
+    if (unique.indexOf(correct) < 0) unique.push(correct);
+    let shown;
+    if (unique.length <= 4) {
+      shown = unique;
+    } else {
+      const others = unique.filter(function (o) { return o !== correct; });
+      const picked = [correct].concat(rng.shuffle(others).slice(0, 3));
+      shown = unique.filter(function (o) { return picked.indexOf(o) >= 0; });
+    }
     return { type: 'mc', options: shown, correct: shown.indexOf(correct), show: correct };
   }
 
   function parseInput(raw) {
-    let s = String(raw == null ? '' : raw).trim().replace(/−/g, '-').replace(/\s+/g, ' ');
+    let s = String(raw == null ? '' : raw).trim()
+      .replace(/−/g, '-')
+      .replace(/[,\u202f]/g, '')
+      .replace(/[%°]+$/g, '')
+      .trim()
+      .replace(/\s+/g, ' ');
     if (!s) return null;
     let neg = false;
     if (s[0] === '-') { neg = true; s = s.slice(1).trim(); }
+    else if (s[0] === '+') { s = s.slice(1).trim(); }
     let m;
-    if ((m = s.match(/^(\d+) (\d+)\/(\d+)$/))) {
+    if ((m = s.match(/^(\d+)\s+(\d+)\s*\/\s*(\d+)$/))) {
       const w = +m[1], n = +m[2], d = +m[3];
       if (d === 0) return null;
       return { kind: 'mixed', whole: w, n: n, d: d, value: (neg ? -1 : 1) * (w + n / d) };
     }
-    if ((m = s.match(/^(\d+)\/(\d+)$/))) {
+    if ((m = s.match(/^(\d+)\s*\/\s*(\d+)$/))) {
       const n = +m[1], d = +m[2];
       if (d === 0) return null;
       return { kind: 'frac', n: n, d: d, value: (neg ? -1 : 1) * n / d };
@@ -188,6 +224,9 @@
     if (!p) return { correct: false, invalid: true, msg: "That isn't a number I can read." };
     const tol = ans.tol != null ? ans.tol : 1e-9 * Math.max(1, Math.abs(ans.value));
     if (Math.abs(p.value - ans.value) > tol) return { correct: false };
+    if (ans.frac && p.kind === 'dec' && ans.allowDecimal === false) {
+      return { correct: false, near: true, msg: 'Right value, but give your answer as a fraction.' };
+    }
     if (ans.form === 'simplest' || ans.form === 'mixed') {
       if (p.kind === 'dec') {
         if (ans.allowDecimal) return { correct: true };
@@ -227,7 +266,9 @@
     rArc = rArc || 26;
     let s = arc(cx, cy, rArc, a1, a2);
     const span = a2 - a1;
-    const rl = rArc + (span < 35 ? 26 : span < 60 ? 20 : 16);
+    const len = String(angLabel(val)).length;
+    const extra = len > 4 ? Math.min(18, (len - 4) * 3) : 0;
+    const rl = rArc + (span < 35 ? 26 : span < 60 ? 20 : 16) + extra;
     s += T(P(cx, cy, rl, (a1 + a2) / 2), angLabel(val), lblCls(val));
     return s;
   }
@@ -483,6 +524,23 @@
     return s + '</tbody></table></div>';
   }
 
+  /* ---------- Shared geometry & stats helpers ---------- */
+  function parallelInfo(p1, p2) {
+    const val = { AR: 0, AL: 1, BL: 0, BR: 1 };
+    const same = val[p1] === val[p2];
+    let why;
+    if (p1 === p2) why = 'They are corresponding angles, so they are equal.';
+    else if ((p1 === 'BL' && p2 === 'AR') || (p1 === 'BR' && p2 === 'AL')) why = 'They are alternate angles, so they are equal.';
+    else if ((p1 === 'BL' && p2 === 'AL') || (p1 === 'BR' && p2 === 'AR')) why = 'They are between the parallel lines on the same side, so they add up to 180°.';
+    else why = same ? 'Use corresponding angles, then vertically opposite angles: they are equal.' : 'Use corresponding angles, then angles on a straight line: they add up to 180°.';
+    return { same: same, why: why };
+  }
+  function dataset(r, k, lo, hi) {
+    const d = [];
+    for (let i = 0; i < k; i++) d.push(r.int(lo, hi));
+    return d;
+  }
+
   /* ---------- Topics & generator registry ---------- */
   const TOPICS = { 7: [], 8: [], 9: [] };
   const GENS = [];
@@ -499,7 +557,7 @@
   let uidCounter = 0;
   function make(g, rng) {
     let q = null, guard = 0;
-    while (!q && guard++ < 20) q = g.gen(rng);
+    while (!q && guard++ < 100) q = g.gen(rng);
     if (!q) throw new Error('Generator failed: ' + g.id);
     q.uid = ++uidCounter;
     q.gen = g.id; q.year = g.year; q.topic = g.topic; q.tier = g.tier;
@@ -539,10 +597,10 @@
 
   const API = {
     hashStr: hashStr, makeRng: makeRng, gcd: gcd, lcm: lcm, clean: clean, fmt: fmt, plain: plain, paren: paren, money: money,
-    roundTo: roundTo, roundSF: roundSF, fr: fr, fAdd: fAdd, fSub: fSub, fMul: fMul, fDiv: fDiv,
+    ord: ord, op: op, roundTo: roundTo, roundSF: roundSF, fr: fr, fAdd: fAdd, fSub: fSub, fMul: fMul, fDiv: fDiv,
     fracHTML: fracHTML, mixedHTML: mixedHTML, fracOrInt: fracOrInt, fx: fx, v: v, lin: lin, pow: pow, vec: vec, coord: coord, rec: rec,
-    ansNum: ansNum, ansFrac: ansFrac, ansMC: ansMC, parseInput: parseInput, check: check,
-    DG: DG, machine: machine, table: table, MINUS: MINUS,
+    ansNum: ansNum, ansFrac: ansFrac, ansMC: ansMC, ansMCOrdered: ansMCOrdered, parseInput: parseInput, check: check,
+    DG: DG, machine: machine, table: table, parallelInfo: parallelInfo, dataset: dataset, MINUS: MINUS,
     TOPICS: TOPICS, GENS: GENS, STRANDS: STRANDS, NAMES: NAMES, NAMES_F: NAMES_F, NAMES_M: NAMES_M, topic: topic, def: def, make: make, pool: pool, pick: pick, topicOf: topicOf
   };
   root.MSD = API;

@@ -149,7 +149,7 @@
     const part = k % 2 === 0 ? 2 : 3;
     if (r.chance(0.5)) {
       const expr = lin([[k * a, x], [k * b, '']]), correct = k + '(' + lin([[a, x], [b, '']]) + ')';
-      return { q: 'Factorise fully ' + expr, ans: ansMC(correct, [part + '(' + lin([[k * a / part, x], [k * b / part, '']]) + ')', k + '(' + lin([[a, x], [k * b, '']]) + ')', k + x + '(' + lin([[a, ''], [b, '']]) + ')'], r),
+      return { q: 'Factorise fully ' + expr, ans: ansMC(correct, [part + '(' + lin([[k * a / part, x], [k * b / part, '']]) + ')', k + '(' + lin([[a, x], [k * b, '']]) + ')', k + '(' + lin([[a, x], [-b, '']]) + ')'], r),
         hint: 'Find the HCF of ' + k * a + ' and ' + fmt(Math.abs(k * b)) + '.', steps: ['The HCF of ' + k * a + ' and ' + fmt(Math.abs(k * b)) + ' is ' + k + '.', expr + ' = ' + correct] };
     }
     const expr = lin([[k * a, sq(x)], [k * b, x]]), correct = k + x + '(' + lin([[a, x], [b, '']]) + ')';
@@ -260,11 +260,12 @@
 
   /* ===== Unit 4 Decimals ===== */
   def({ id: 'y8-dec-order', year: Y, topic: 'dec', tier: 1, quick: true, gen: function (r) {
-    const X = r.int(2, 7), k = r.int(1, 9), j = r.int(1, 9);
-    const vals = [M.clean(-(X / 10 + k / 100)), M.clean(-X / 10), M.clean(-(X / 10 - j / 100)), M.clean(r.int(1, 9) / 10)];
-    if (vals[2] === vals[1] || vals[0] === vals[1]) return null;
-    const small = r.chance(0.6);
-    const answer = small ? vals[0] : vals[3];
+    const X = r.int(2, 7), k = r.int(1, 9), j = r.int(1, 9), m = r.int(1, 9);
+    const vals = [M.clean(-(X / 10 + k / 100)), M.clean(-X / 10), M.clean(-(X / 10 - j / 100)), M.clean(-(X / 10 + (k + m) / 100))];
+    if (new Set(vals).size < 4) return null;
+    const sorted = vals.slice().sort(function (a, b) { return a - b; });
+    const small = r.chance(0.5);
+    const answer = small ? sorted[0] : sorted[3];
     return { q: 'Which number is the ' + (small ? 'smallest' : 'largest') + '?', ans: ansMC(fmt(answer), vals.filter(function (t) { return t !== answer; }).map(fmt), r),
       hint: 'On a number line, numbers further to the left are smaller. ' + fmt(-0.5) + ' is less than ' + fmt(-0.4) + '.',
       steps: ['In order from smallest: ' + vals.slice().sort(function (a, b) { return a - b; }).map(fmt).join(', '), 'The ' + (small ? 'smallest' : 'largest') + ' is ' + fmt(answer) + '.'] };
@@ -273,8 +274,9 @@
   def({ id: 'y8-dec-mul', year: Y, topic: 'dec', tier: 2, quick: true, gen: function (r) {
     const a1 = r.intNot(2, 49, [10, 20, 30, 40]), b1 = r.int(2, 9), da = r.int(1, 2), db = r.int(1, 2);
     const a = M.clean(a1 / Math.pow(10, da)), b = M.clean(b1 / Math.pow(10, db)), res = M.clean(a * b);
+    const fixed = res.toFixed(da + db);
     return { q: 'Work out ' + fmt(a) + ' × ' + fmt(b), ans: ansNum(res), hint: 'Multiply without the decimal points, then count the decimal places.',
-      steps: [a1 + ' × ' + b1 + ' = ' + a1 * b1, 'There are ' + (da + db) + ' decimal places in the question, so the answer has ' + (da + db) + ' decimal places.', 'Answer: ' + fmt(res)] };
+      steps: [a1 + ' × ' + b1 + ' = ' + a1 * b1, 'There are ' + (da + db) + ' decimal places in the question: ' + fixed + (fixed !== fmt(res) ? ' = ' + fmt(res) : '')] };
   } });
 
   def({ id: 'y8-dec-div', year: Y, topic: 'dec', tier: 2, quick: false, gen: function (r) {
@@ -300,7 +302,7 @@
     if (t === 0) { const p = r.pick(['AR', 'AL', 'BL', 'BR']); marks = [{ at: 'top', pos: p, lab: 'a' }, { at: 'bot', pos: p, lab: 'b' }]; name = 'Corresponding angles'; why = 'They are in the same position at each crossing (an F shape).'; }
     else if (t === 1) { const pr = r.pick([['BL', 'AR'], ['BR', 'AL']]); marks = [{ at: 'top', pos: pr[0], lab: 'a' }, { at: 'bot', pos: pr[1], lab: 'b' }]; name = 'Alternate angles'; why = 'They are between the parallel lines on opposite sides of the transversal (a Z shape).'; }
     else { const pr = r.pick([['AR', 'BL'], ['AL', 'BR']]), at = r.pick(['top', 'bot']); marks = [{ at: at, pos: pr[0], lab: 'a' }, { at: at, pos: pr[1], lab: 'b' }]; name = 'Vertically opposite angles'; why = 'They are opposite each other where two lines cross.'; }
-    return { q: 'What type of angles are ' + v('a') + ' and ' + v('b') + '?', dg: DG.parallel(th, marks), ans: ansMC(name, ['Corresponding angles', 'Alternate angles', 'Vertically opposite angles'].filter(function (s) { return s !== name; }), r, true),
+    return { q: 'What type of angles are ' + v('a') + ' and ' + v('b') + '?', dg: DG.parallel(th, marks), ans: M.ansMCOrdered(['Corresponding angles', 'Alternate angles', 'Vertically opposite angles'], name, r),
       hint: 'Corresponding: F shape. Alternate: Z shape. Vertically opposite: X shape.', steps: [why, 'Answer: ' + name.toLowerCase() + ' (they are equal).'] };
   } });
 
@@ -317,7 +319,7 @@
     const a = r.int(2, 5), b = target - a * Math.floor(target / a) + a * r.int(0, 3) ;
     const k = (target - b) / a;
     if (k !== Math.round(k) || k <= 0 || b === 0) return null;
-    const expr = lin([[a, 'x'], [b, '']]).replace(/x/, 'x');
+    const expr = lin([[a, 'x'], [b, '']]);
     return { q: 'The horizontal lines are parallel. Find the value of ' + x + '.', dg: DG.parallel(th, [{ at: 'top', pos: pr[0], lab: val[pr[0]] }, { at: 'bot', pos: pr[1], lab: expr }]), ans: ansNum(k),
       hint: 'The two marked angles are equal. Write an equation.', steps: [M.parallelInfo(pr[0], pr[1]).why, lin([[a, x], [b, '']]) + ' = ' + target, lin([[a, x]]) + ' = ' + (target - b), x + ' = ' + k] };
   } });
@@ -361,7 +363,7 @@
   def({ id: 'y8-frac-submix', year: Y, topic: 'frac', tier: 2, quick: false, gen: function (r) {
     const f1 = properFrac(r, [2, 3, 4, 5, 6, 8]), f2 = properFrac(r, [2, 3, 4, 5, 6, 8]), w1 = r.int(3, 6), w2 = r.int(1, w1 - 1);
     const A = fr(w1 * f1.d + f1.n, f1.d), B = fr(w2 * f2.d + f2.n, f2.d), res = M.fSub(A, B);
-    if (res.n <= res.d || lcm(f1.d, f2.d) > 24) return null;
+    if (res.n <= res.d || res.d === 1 || lcm(f1.d, f2.d) > 24) return null;
     const L = lcm(A.d, B.d);
     return { q: 'Work out ' + w1 + F(f1.n, f1.d) + ' ' + MINUS + ' ' + w2 + F(f2.n, f2.d) + '<br><small>Give your answer as a mixed number in its simplest form.</small>', ans: ansFrac(res.n, res.d, 'mixed'),
       hint: 'Change both to improper fractions with a common denominator.',
@@ -371,6 +373,7 @@
   def({ id: 'y8-frac-intmix', year: Y, topic: 'frac', tier: 2, quick: false, gen: function (r) {
     if (r.chance(0.5)) {
       const k = r.int(2, 6), w = r.int(1, 4), f = properFrac(r, [3, 4, 5, 6, 8]), res = fr(k * (w * f.d + f.n), f.d);
+      if (res.d === 1) return null;
       return { q: 'Work out ' + k + ' × ' + w + F(f.n, f.d) + '<br><small>Give your answer as a mixed number in its simplest form.</small>', ans: ansFrac(res.n, res.d, 'mixed'), hint: 'Multiply the whole number part and the fraction part separately, then add.',
         steps: [k + ' × ' + w + ' = ' + k * w, k + ' × ' + F(f.n, f.d) + ' = ' + F(k * f.n, f.d) + (k * f.n >= f.d ? ' = ' + mixed(k * f.n, f.d) : ''), 'Total: ' + mixed(res.n, res.d)] };
     }
@@ -502,15 +505,15 @@
   } });
 
   def({ id: 'y8-graph-parallel', year: Y, topic: 'graph', tier: 2, quick: true, gen: function (r) {
-    const m = r.nonZero(-5, 6), c = r.nonZero(-8, 8), c2 = r.intNot(-9, 9, [c, 0]);
+    const m = r.nonZero(-5, 6), c = r.intNot(-8, 8, [0, m]), c2 = r.intNot(-9, 9, [c, 0]);
     const eq = function (mm, cc) { return y + ' = ' + lin([[mm, x], [cc, '']]); };
-    return { q: 'Which line is parallel to ' + eq(m, c) + '?', ans: ansMC(eq(m, c2), [eq(c, m) === eq(m, c2) ? eq(m + 1, c) : eq(c, m), eq(-m, c), eq(m + 1, c2)], r),
+    const altM = m === -1 ? 2 : m + 1, altM2 = m === 1 ? -2 : m - 1;
+    return { q: 'Which line is parallel to ' + eq(m, c) + '?', ans: ansMC(eq(m, c2), [eq(c, m), eq(-m, c), eq(altM, c2), eq(altM2, c)], r),
       hint: 'Parallel lines have the same gradient.', steps: ['Parallel lines have the same gradient: ' + fmt(m) + '.', 'Only ' + eq(m, c2) + ' has gradient ' + fmt(m) + '.'] };
   } });
 
   def({ id: 'y8-graph-implicit', year: Y, topic: 'graph', tier: 2, quick: false, gen: function (r) {
-    const a = r.int(1, 5), b = r.int(1, 5), xi = r.nonZero(-4, 6), yi = r.nonZero(-4, 6), c = a * xi * b * (r.chance(0.5) ? 1 : 1);
-    const C = a * b * r.int(1, 4);
+    const a = r.int(1, 5), b = r.int(1, 5), C = a * b * r.int(1, 4);
     const eq = lin([[a, x], [b, y]]) + ' = ' + C;
     if (r.chance(0.5)) return { q: 'The line ' + eq + ' crosses the ' + x + '-axis at (' + x + ', 0). Find the value of ' + x + '.', ans: ansNum(C / a), hint: 'On the ' + x + '-axis, ' + y + ' = 0.', steps: ['Put ' + y + ' = 0: ' + lin([[a, x]]) + ' = ' + C, x + ' = ' + C / a] };
     return { q: 'The line ' + eq + ' crosses the ' + y + '-axis at (0, ' + y + '). Find the value of ' + y + '.', ans: ansNum(C / b), hint: 'On the ' + y + '-axis, ' + x + ' = 0.', steps: ['Put ' + x + ' = 0: ' + lin([[b, y]]) + ' = ' + C, y + ' = ' + C / b] };
@@ -532,14 +535,14 @@
 
   /* ===== Unit 12 Ratio and proportion ===== */
   def({ id: 'y8-ratio-units', year: Y, topic: 'ratio', tier: 1, quick: true, gen: function (r) {
-    const t = r.pick([['cm', 'm', 100], ['g', 'kg', 1000], ['minutes', 'hours', 60], ['mm', 'cm', 10], ['ml', 'litres', 1000]]);
+    const t = r.pick([['cm', 'm', 'm', 100], ['g', 'kg', 'kg', 1000], ['minutes', 'hour', 'hours', 60], ['mm', 'cm', 'cm', 10], ['ml', 'litre', 'litres', 1000]]);
     let p, q, g = 0; do { p = r.int(1, 9); q = r.int(1, 9); } while ((p === q || gcd(p, q) !== 1) && g++ < 50);
-    const bigUnits = r.int(1, 5), small = bigUnits * t[2] * p / q;
-    if (small !== Math.round(small) || small >= bigUnits * t[2] * 3) return null;
-    const A = small, B = bigUnits, k = gcd(A, B * t[2]);
-    const correct = (A / k) + ' : ' + (B * t[2] / k);
-    return { q: 'Write ' + fmt(A) + ' ' + t[0] + ' : ' + B + ' ' + t[1] + ' in its simplest form.', ans: ansMC(correct, [(B * t[2] / k) + ' : ' + (A / k), fmt(A / gcd(A, B)) + ' : ' + (B / gcd(A, B)), (A / k * 10) + ' : ' + (B * t[2] / k)], r),
-      hint: 'Change both quantities to the same units first.', steps: [B + ' ' + t[1] + ' = ' + fmt(B * t[2]) + ' ' + t[0], fmt(A) + ' : ' + fmt(B * t[2]) + ' = ' + correct] };
+    const bigUnits = r.int(1, 5), bigLab = bigUnits === 1 ? t[1] : t[2], small = bigUnits * t[3] * p / q;
+    if (small !== Math.round(small) || small >= bigUnits * t[3] * 3) return null;
+    const A = small, B = bigUnits, k = gcd(A, B * t[3]);
+    const correct = (A / k) + ' : ' + (B * t[3] / k);
+    return { q: 'Write ' + fmt(A) + ' ' + t[0] + ' : ' + B + ' ' + bigLab + ' in its simplest form.', ans: ansMC(correct, [(B * t[3] / k) + ' : ' + (A / k), fmt(A / gcd(A, B)) + ' : ' + (B / gcd(A, B)), (A / k * 10) + ' : ' + (B * t[3] / k)], r),
+      hint: 'Change both quantities to the same units first.', steps: [B + ' ' + bigLab + ' = ' + fmt(B * t[3]) + ' ' + t[0], fmt(A) + ' : ' + fmt(B * t[3]) + ' = ' + correct] };
   } });
 
   def({ id: 'y8-ratio-three', year: Y, topic: 'ratio', tier: 2, quick: false, gen: function (r) {
@@ -630,13 +633,14 @@
   def({ id: 'y8-trans-vector', year: Y, topic: 'trans', tier: 2, quick: true, gen: function (r) {
     const a = r.int(-6, 6), b = r.int(-6, 6), h = r.nonZero(-6, 6), k = r.nonZero(-6, 6);
     if (h === k) return null;
-    return { q: 'The point ' + coord(a, b) + ' is translated by the vector ' + vec(h, k) + '. What are the coordinates of its image?', ans: ansMC(coord(a + h, b + k), [coord(a - h, b - k), coord(a + k, b + h), coord(a + h, b - k)], r),
+    return { q: 'The point ' + coord(a, b) + ' is translated by the vector ' + vec(h, k) + '. What are the coordinates of its image?', ans: ansMC(coord(a + h, b + k), [coord(a - h, b - k), coord(a + k, b + h), coord(a + h, b - k), coord(a - h, b + k)], r),
       hint: 'The top number moves ' + x + ' (right/left); the bottom number moves ' + y + ' (up/down).', steps: [fmt(a) + op(h) + ' = ' + fmt(a + h), fmt(b) + op(k) + ' = ' + fmt(b + k), 'Image: ' + coord(a + h, b + k)] };
   } });
 
   def({ id: 'y8-trans-reflect', year: Y, topic: 'trans', tier: 2, quick: false, gen: function (r) {
     let a = r.nonZero(-6, 6), b = r.nonZero(-6, 6); if (Math.abs(a) === Math.abs(b)) b = b > 0 ? b + 1 : b - 1;
     const t = r.int(0, 3), c = r.nonZero(-3, 3);
+    if ((t === 2 && a === c) || (t === 3 && b === c)) return null;
     const lines = [y + ' = ' + x, y + ' = ' + MINUS + x, x + ' = ' + fmt(c), y + ' = ' + fmt(c)];
     const imgs = [[b, a], [-b, -a], [2 * c - a, b], [a, 2 * c - b]];
     const im = imgs[t], correct = coord(im[0], im[1]);
