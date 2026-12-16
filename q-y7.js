@@ -4,11 +4,9 @@
   'use strict';
   const def = M.def, fmt = M.fmt, paren = M.paren, lin = M.lin, v = M.v, pow = M.pow, F = M.fracHTML, mixed = M.mixedHTML,
     ansNum = M.ansNum, ansFrac = M.ansFrac, ansMC = M.ansMC, DG = M.DG, gcd = M.gcd, lcm = M.lcm, fr = M.fr, coord = M.coord,
-    MINUS = M.MINUS, NAMES = M.NAMES, NAMES_F = M.NAMES_F, NAMES_M = M.NAMES_M, money = M.money;
+    ord = M.ord, op = M.op, MINUS = M.MINUS, NAMES = M.NAMES, NAMES_F = M.NAMES_F, NAMES_M = M.NAMES_M, money = M.money;
   const Y = 7;
   const x = v('x'), y = v('y'), n = v('n');
-  function ord(k) { const s = ['th', 'st', 'nd', 'rd'], m = k % 100; return k + (s[(m - 20) % 10] || s[m] || s[0]); }
-  function op(c) { return c < 0 ? ' ' + MINUS + ' ' + fmt(-c) : ' + ' + fmt(c); } // " + 5" / " − 5"
 
   M.topic(Y, 'int', 1, 'Integers', 'N');
   M.topic(Y, 'alg', 2, 'Expressions, formulae & equations', 'A');
@@ -79,9 +77,10 @@
       const g = r.pick([2, 3, 4, 5, 6, 7, 8, 9, 12]);
       const maxM = Math.floor(99 / g);
       if (maxM < 3) return null;
-      const m1 = r.int(2, maxM); let m2 = r.int(2, maxM), guard = 0;
+      let m1 = r.int(2, maxM), m2 = r.int(2, maxM), guard = 0;
       while ((m2 === m1 || gcd(m1, m2) !== 1) && guard++ < 50) m2 = r.int(2, maxM);
       if (m2 === m1 || gcd(m1, m2) !== 1) return null;
+      if (m1 > m2) { const t = m1; m1 = m2; m2 = t; }
       const A = g * m1, B = g * m2;
       return { q: 'Find the highest common factor (HCF) of ' + A + ' and ' + B + '.', ans: ansNum(g), hint: 'List the factors of each number and find the biggest one they share.',
         steps: [A + ' = ' + g + ' × ' + m1 + ' and ' + B + ' = ' + g + ' × ' + m2, m1 + ' and ' + m2 + ' have no common factor except 1.', 'So the HCF is ' + g + '.'] };
@@ -89,6 +88,7 @@
     let A, B, L, guard = 0;
     do { A = r.int(3, 20); B = r.int(3, 20); L = lcm(A, B); } while ((A === B || L > 100 || L === A || L === B) && guard++ < 100);
     if (A === B || L > 100 || L === A || L === B) return null;
+    if (A > B) { const t = A; A = B; B = t; }
     const mults = function (k) { const out = []; for (let t = k; t <= L; t += k) out.push(t); return out.join(', '); };
     return { q: 'Find the lowest common multiple (LCM) of ' + A + ' and ' + B + '.', ans: ansNum(L), hint: 'List the multiples of each number until you find one in both lists.',
       steps: ['Multiples of ' + A + ': ' + mults(A), 'Multiples of ' + B + ': ' + mults(B), 'The first number in both lists is ' + L + '.'] };
@@ -114,6 +114,7 @@
       if (d === 4 || d === 6) c = 2 * r.int(60, 4995);            // even numbers
       if (c % d !== 0 && bad.indexOf(c) < 0) bad.push(c);
     }
+    if (bad.length < 3) return null;
     const tests = { 3: 'the sum of its digits is a multiple of 3', 4: 'its last two digits make a multiple of 4', 6: 'it is even AND its digit sum is a multiple of 3', 9: 'the sum of its digits is a multiple of 9' };
     const ds = String(good).split('').reduce(function (s, c) { return s + (+c); }, 0);
     const st = ['A number is divisible by ' + d + ' if ' + tests[d] + '.'];
@@ -130,12 +131,16 @@
   } });
 
   def({ id: 'y7-int-lcmword', year: Y, topic: 'int', tier: 3, quick: false, gen: function (r) {
+    const opts = [4, 6, 8, 9, 10, 12, 15, 18, 20];
     let a, b, L, g = 0;
-    do { a = r.pick([4, 6, 8, 9, 10, 12, 15, 18, 20]); b = r.pick([4, 6, 8, 9, 10, 12, 15, 18, 20]); L = lcm(a, b); } while ((a === b || L > 90 || L === a * b) && g++ < 100);
-    if (a === b || L > 90) return null;
+    do {
+      a = r.pick(opts); b = r.pick(opts); L = lcm(a, b);
+    } while ((a === b || L > 90 || L === a || L === b || L === a * b) && g++ < 100);
+    if (a === b || L > 90 || L === a || L === b || L === a * b) return null;
+    if (a > b) { const t = a; a = b; b = t; }
     return { q: 'One bus leaves the station every ' + a + ' minutes and another bus every ' + b + ' minutes. Both buses leave at 8:00 a.m. After how many minutes will they next leave together?',
       ans: ansNum(L), hint: 'You need the lowest common multiple of ' + a + ' and ' + b + '.',
-      steps: ['Find the LCM of ' + a + ' and ' + b + '.', 'Multiples of ' + Math.max(a, b) + ': ' + (function () { const o = []; for (let t = Math.max(a, b); t <= L; t += Math.max(a, b)) o.push(t); return o.join(', '); })(), L + ' is the first one that is also a multiple of ' + Math.min(a, b) + '.', 'They leave together again after ' + L + ' minutes.'] };
+      steps: ['Find the LCM of ' + a + ' and ' + b + '.', 'Multiples of ' + b + ': ' + (function () { const o = []; for (let t = b; t <= L; t += b) o.push(t); return o.join(', '); })(), L + ' is the first one that is also a multiple of ' + a + '.', 'They leave together again after ' + L + ' minutes.'] };
   } });
 
   /* ===== Unit 2 Expressions, formulae and equations ===== */
@@ -302,6 +307,7 @@
     do {
       vals = [X / 10, M.clean((X - 1) / 10 + r.int(11, 99) / 1000), M.clean((X - 1) / 10 + r.int(1, 9) / 100), M.clean(X / 100 + r.int(1, 9) / 1000)];
     } while (vals.filter(function (a, i) { return vals.indexOf(a) === i; }).length < 4 && g++ < 50);
+    if (vals.filter(function (a, i) { return vals.indexOf(a) === i; }).length < 4) return null;
     return { q: 'Which number is the largest?', ans: ansMC(fmt(vals[0]), vals.slice(1).map(fmt), r), hint: 'Compare the tenths digits first. More digits does not mean bigger!',
       steps: ['Compare tenths: ' + fmt(vals[0]) + ' has ' + X + ' tenths; the others have fewer.', 'So ' + fmt(vals[0]) + ' is the largest.'] };
   } });
@@ -375,12 +381,15 @@
   } });
 
   def({ id: 'y7-ang-vo', year: Y, topic: 'ang', tier: 2, quick: true, gen: function (r) {
-    const a = angNot90(r, 30, 150), pos = r.int(1, 3);
-    const labels = [a, null, null, null]; labels[pos] = 'x';
-    const res = pos === 2 ? a : 180 - a;
+    let a = angNot90(r, 30, 150);
+    const doubled = r.chance(0.5);
+    if (doubled && a % 2 !== 0) a += (a < 150 ? 1 : -1);
+    const labels = [a, null, doubled ? '2x' : 'x', null];
+    const res = doubled ? a / 2 : a;
     return { q: 'Two straight lines cross. Find the value of ' + x + '.', dg: DG.vertOpp(a, r.int(-15, 15), labels), ans: ansNum(res),
-      hint: pos === 2 ? 'Vertically opposite angles are equal.' : 'Angles on a straight line add up to 180°.',
-      steps: pos === 2 ? [x + ' and ' + a + '° are vertically opposite, so they are equal.', x + ' = ' + a + '°'] : [x + ' and ' + a + '° are on a straight line.', x + ' = 180 ' + MINUS + ' ' + a + ' = ' + res + '°'] };
+      hint: 'Vertically opposite angles are equal.',
+      steps: doubled ? ['Vertically opposite angles are equal, so 2' + x + ' = ' + a + '°.', x + ' = ' + a + ' ÷ 2 = ' + res + '°']
+        : [x + ' and ' + a + '° are vertically opposite, so they are equal.', x + ' = ' + a + '°'] };
   } });
 
   const parallelInfo = M.parallelInfo;
@@ -416,11 +425,57 @@
   } });
 
   def({ id: 'y7-data-sample', year: Y, topic: 'data', tier: 2, quick: false, gen: function (r) {
-    const nm = r.pick(NAMES_F), total = r.pick([500, 600, 800, 900, 1200]), sz = total / 10;
-    const topicQ = r.pick(['favourite fruit', 'favourite sport', 'favourite school subject', 'usual bedtime']);
-    return { q: nm + ' wants to find out the ' + topicQ + ' of the ' + total + ' students in her school. Which is the best sample to use?',
-      ans: ansMC('Ask ' + sz + ' students chosen at random from the whole school', ['Ask her 5 best friends', 'Ask ' + sz + ' students from her own year only', 'Ask the first ' + sz / 5 + ' students who arrive at school'], r),
-      hint: 'A good sample is big enough and represents everyone.', steps: ['A random sample from the whole school represents all year groups.', 'A sample of ' + sz + ' is large enough to be reliable.'] };
+    const mode = r.int(0, 3);
+    if (mode === 0) {
+      const nm = r.pick(NAMES_F), total = r.pick([500, 600, 800, 900, 1200]), sz = total / 10;
+      const topicQ = r.pick(['favourite fruit', 'favourite sport', 'favourite school subject', 'usual bedtime']);
+      return { q: nm + ' wants to find out the ' + topicQ + ' of the ' + total + ' students in her school. Which is the best sample to use?',
+        ans: ansMC('Ask ' + sz + ' students chosen at random from the whole school', ['Ask her 5 best friends', 'Ask ' + sz + ' students from her own year only', 'Ask the first ' + sz / 5 + ' students who arrive at school'], r),
+        hint: 'A good sample is big enough and represents everyone.', steps: ['A random sample from the whole school represents all year groups.', 'A sample of ' + sz + ' is large enough to be reliable.'] };
+    }
+    if (mode === 1) {
+      const scenarios = [
+        ['whether people in a town enjoy reading', 'asking people leaving a bookshop', 'People leaving a bookshop are much more likely to enjoy reading'],
+        ['how often adults in a city exercise', 'asking people entering a gym', 'People entering a gym are much more likely to exercise regularly'],
+        ['which type of food students prefer at lunchtime', 'asking only students in the school canteen queue', 'Students who bring packed lunches are left out'],
+        ['how much time teenagers spend playing video games', 'asking customers inside a gaming shop', 'Customers in a gaming shop play more games than average']
+      ];
+      const sc = r.pick(scenarios), nm = r.pick(NAMES);
+      return { q: nm + ' wants to find out ' + sc[0] + ' by ' + sc[1] + '. Why is this sample biased?',
+        ans: ansMC(sc[2], ['It takes too long to collect the answers', 'The data collected is continuous instead of discrete', 'A survey cannot be used to collect categorical data'], r),
+        hint: 'Think about whether the people asked represent everyone.', steps: ['A sample is biased if some groups are much more likely to be chosen than others.', sc[2] + '.'] };
+    }
+    if (mode === 2) {
+      const items = [
+        ['measuring the heights of classmates yourself', 'Primary data', 'You collected the measurements directly yourself.'],
+        ['asking 40 shoppers about their favourite drink', 'Primary data', 'You gathered the survey responses first-hand.'],
+        ['looking up last year’s rainfall figures on a weather website', 'Secondary data', 'The figures were already collected and published by someone else.'],
+        ['using population numbers from a government census report', 'Secondary data', 'The census data was collected by another organisation.'],
+        ['counting how many cars pass the school gate in 15 minutes', 'Primary data', 'You observed and recorded the count yourself.'],
+        ['reading sports results from a newspaper table', 'Secondary data', 'Someone else recorded and published those results.']
+      ];
+      const it = r.pick(items);
+      return { q: 'Which type of data is obtained by ' + it[0] + '?',
+        ans: ansMC(it[1], [it[1] === 'Primary data' ? 'Secondary data' : 'Primary data', 'Continuous data only', 'Biased data'], r),
+        hint: 'Primary data is collected by you; secondary data was collected by someone else.',
+        steps: [it[2], 'Answer: ' + it[1]] };
+    }
+    const questions = [
+      ['How many hours of homework do you do each week? (0–2, 3–5, 6–8, more than 8)',
+        ['Don’t you agree that teachers give too much homework?', 'How many hours of homework do you do? (0–2, 2–4, 4–6)', 'Do you hate doing homework?'],
+        'It is neutral (not leading) and has non-overlapping response boxes covering all values.'],
+      ['What is your favourite type of music?',
+        ['Don’t you think pop music is the best?', 'Do you prefer boring classical music or exciting pop music?', 'Which pop singer is your favourite?'],
+        'It is neutral and does not push people towards a particular answer.'],
+      ['How many books did you read last month? (0, 1–2, 3–4, 5 or more)',
+        ['How many books do you read? (no time period given)', 'How many books did you read? (1–2, 2–3, 3–4)', 'Don’t you think everyone should read more books?'],
+        'It gives a clear time period and uses non-overlapping options including 0.']
+    ];
+    const qs = r.pick(questions);
+    return { q: 'Which is the best question to use on a questionnaire?',
+      ans: ansMC(qs[0], qs[1], r),
+      hint: 'A good questionnaire question is clear, neutral (not leading), and has non-overlapping options.',
+      steps: [qs[2], 'Answer: ' + qs[0]] };
   } });
 
   /* ===== Unit 7 Fractions ===== */
@@ -493,7 +548,9 @@
   } });
 
   def({ id: 'y7-shape-3d', year: Y, topic: 'shape', tier: 2, quick: true, gen: function (r) {
-    const solids = [['a cube', 6, 12, 8], ['a cuboid', 6, 12, 8], ['a triangular prism', 5, 9, 6], ['a square-based pyramid', 5, 8, 5], ['a triangular-based pyramid (tetrahedron)', 4, 6, 4], ['a pentagonal prism', 7, 15, 10], ['a hexagonal prism', 8, 18, 12]];
+    const solids = [['a cuboid (or cube)', 6, 12, 8], ['a triangular prism', 5, 9, 6], ['a square-based pyramid', 5, 8, 5],
+      ['a triangular-based pyramid (tetrahedron)', 4, 6, 4], ['a pentagonal-based pyramid', 6, 10, 6], ['a hexagonal-based pyramid', 7, 12, 7],
+      ['a pentagonal prism', 7, 15, 10], ['a hexagonal prism', 8, 18, 12]];
     const s = r.pick(solids), w = r.int(0, 2), word = ['faces', 'edges', 'vertices'][w];
     return { q: 'How many ' + word + ' does ' + s[0] + ' have?', ans: ansNum(s[1 + w]), hint: 'Faces are flat surfaces, edges are lines where faces meet, vertices are corners.',
       steps: [s[0].charAt(0).toUpperCase() + s[0].slice(1) + ' has ' + s[1] + ' faces, ' + s[2] + ' edges and ' + s[3] + ' vertices.'] };
@@ -546,7 +603,7 @@
   /* ===== Unit 10 Percentages ===== */
   def({ id: 'y7-pct-fdp', year: Y, topic: 'pct', tier: 1, quick: true, gen: function (r) {
     const t = r.int(0, 3);
-    if (t === 0) { const d = r.pick([2, 4, 5, 10, 20, 25, 50]), k = r.int(1, d - 1); return { q: 'Write ' + F(k, d) + ' as a percentage.', ans: ansNum(M.clean(k / d * 100)), hint: 'Make the denominator 100.', steps: [F(k, d) + ' = ' + F(k * 100 / d, 100) + ' = ' + fmt(M.clean(k * 100 / d)) + '%'] }; }
+    if (t === 0) { const f = properFrac(r, [2, 4, 5, 10, 20, 25, 50]); return { q: 'Write ' + F(f.n, f.d) + ' as a percentage.', ans: ansNum(M.clean(f.n / f.d * 100)), hint: 'Make the denominator 100.', steps: [F(f.n, f.d) + ' = ' + F(f.n * 100 / f.d, 100) + ' = ' + fmt(M.clean(f.n * 100 / f.d)) + '%'] }; }
     if (t === 1) { const p = r.int(1, 99), dv = M.clean(p / 100); return { q: 'Write ' + fmt(dv) + ' as a percentage.', ans: ansNum(p), hint: 'Multiply by 100.', steps: [fmt(dv) + ' × 100 = ' + p + '%'] }; }
     if (t === 2) { const p = r.pick([r.int(1, 9), r.int(11, 99), r.int(101, 250)]); return { q: 'Write ' + p + '% as a decimal.', ans: ansNum(M.clean(p / 100)), hint: 'Divide by 100.', steps: [p + ' ÷ 100 = ' + fmt(M.clean(p / 100))] }; }
     const p = r.pick([5, 15, 35, 45, 55, 65, 85, 95, 12, 24, 36, 48, 64, 75, 8, 4]), f = fr(p, 100);
@@ -578,7 +635,7 @@
 
   /* ===== Unit 11 Graphs ===== */
   def({ id: 'y7-graph-axes', year: Y, topic: 'graph', tier: 1, quick: true, gen: function (r) {
-    const c = r.nonZero(-6, 6), vert = r.chance(0.5), vs = r.sample([-3, -1, 0, 2, 4, 5], 3);
+    const c = r.nonZero(-6, 6), vert = r.chance(0.5), vs = r.sample([-3, -1, 0, 2, 4, 5], 3).sort(function (a, b) { return a - b; });
     const pts = vs.map(function (t) { return vert ? coord(c, t) : coord(t, c); }).join(', ');
     const correct = (vert ? x : y) + ' = ' + fmt(c);
     return { q: 'The points ' + pts + ' all lie on a straight line. What is the equation of the line?', ans: ansMC(correct, [(vert ? y : x) + ' = ' + fmt(c), y + ' = ' + x + op(c), x + ' + ' + y + ' = ' + fmt(c)], r),
@@ -640,7 +697,8 @@
   def({ id: 'y7-prob-words', year: Y, topic: 'prob', tier: 1, quick: true, gen: function (r) {
     const ev = [['rolling a 7 on an ordinary six-sided dice', 'Impossible'], ['rolling a number less than 7 on an ordinary six-sided dice', 'Certain'], ['getting heads when you flip a fair coin', 'Even chance'],
       ['rolling a 6 on an ordinary six-sided dice', 'Unlikely'], ['rolling a number greater than 1 on an ordinary six-sided dice', 'Likely'], ['picking a red ball from a bag of 9 red balls and 1 blue ball', 'Likely'],
-      ['picking a blue ball from a bag of 9 red balls and 1 blue ball', 'Unlikely'], ['rolling an even number on an ordinary six-sided dice', 'Even chance'], ['picking a green ball from a bag of 5 red balls and 5 blue balls', 'Impossible']];
+      ['picking a yellow ball from a bag of 8 green balls and 2 yellow balls', 'Unlikely'], ['rolling an even number on an ordinary six-sided dice', 'Even chance'],
+      ['picking a green ball from a bag of 5 red balls and 5 blue balls', 'Impossible'], ['getting heads or tails when you flip a fair coin', 'Certain']];
     const e = r.pick(ev), scale = ['Impossible', 'Unlikely', 'Even chance', 'Likely', 'Certain'];
     return { q: 'Which word best describes the probability of ' + e[0] + '?', ans: M.ansMCOrdered(scale, e[1], r), hint: 'Think about how many outcomes are possible.', steps: ['The best description is “' + e[1].toLowerCase() + '”.'] };
   } });
@@ -709,10 +767,11 @@
   } });
 
   def({ id: 'y7-trans-enlarge', year: Y, topic: 'trans', tier: 2, quick: true, gen: function (r) {
-    const a = r.int(2, 9), b = r.int(2, 9), k = r.int(2, 5);
+    let a = r.int(2, 9), b = r.int(2, 9), k = r.int(2, 5);
     if (a === b) return null;
-    return { q: 'A rectangle measures ' + a + ' cm by ' + b + ' cm. It is enlarged by scale factor ' + k + '. What is the length, in cm, of the longer side of the enlarged rectangle?', ans: ansNum(k * Math.max(a, b)), hint: 'Multiply every length by the scale factor.',
-      steps: ['Longer side: ' + Math.max(a, b) + ' cm', Math.max(a, b) + ' × ' + k + ' = ' + k * Math.max(a, b) + ' cm'] };
+    if (a > b) { const t = a; a = b; b = t; }
+    return { q: 'A rectangle measures ' + a + ' cm by ' + b + ' cm. It is enlarged by scale factor ' + k + '. What is the length, in cm, of the longer side of the enlarged rectangle?', ans: ansNum(k * b), hint: 'Multiply every length by the scale factor.',
+      steps: ['Longer side: ' + b + ' cm', b + ' × ' + k + ' = ' + k * b + ' cm'] };
   } });
 
   def({ id: 'y7-trans-map', year: Y, topic: 'trans', tier: 1, quick: true, gen: function (r) {
@@ -748,8 +807,8 @@
     if (t === 0) { const a = M.clean(r.int(1, 19) / 2); return { q: 'Convert ' + fmt(a) + ' m² to cm².', ans: ansNum(M.clean(a * 10000)), hint: '1 m² = 100 cm × 100 cm = 10 000 cm²', steps: ['1 m² = 10 000 cm²', fmt(a) + ' × 10 000 = ' + fmt(M.clean(a * 10000)) + ' cm²'] }; }
     if (t === 1) { const a = M.clean(r.int(1, 99) / 2); return { q: 'Convert ' + fmt(a) + ' cm² to mm².', ans: ansNum(M.clean(a * 100)), hint: '1 cm² = 10 mm × 10 mm = 100 mm²', steps: ['1 cm² = 100 mm²', fmt(a) + ' × 100 = ' + fmt(M.clean(a * 100)) + ' mm²'] }; }
     if (t === 2) { const a = M.clean(r.int(1, 19) / 2); return { q: 'Convert ' + fmt(a) + ' hectares to m².', ans: ansNum(M.clean(a * 10000)), hint: '1 hectare = 10 000 m²', steps: ['1 ha = 10 000 m²', fmt(a) + ' × 10 000 = ' + fmt(M.clean(a * 10000)) + ' m²'] }; }
-    if (t === 3) { const b = r.pick([5000, 15000, 25000, 40000, 65000, 120000]); return { q: 'Convert ' + fmt(b) + ' cm² to m².', ans: ansNum(M.clean(b / 10000)), hint: 'Divide by 10 000.', steps: [fmt(b) + ' ÷ 10 000 = ' + fmt(M.clean(b / 10000)) + ' m²'] }; }
-    const b = r.pick([450, 1200, 75, 3050, 600, 2500]);
+    if (t === 3) { const b = r.int(1, 25) * 5000; return { q: 'Convert ' + fmt(b) + ' cm² to m².', ans: ansNum(M.clean(b / 10000)), hint: 'Divide by 10 000.', steps: [fmt(b) + ' ÷ 10 000 = ' + fmt(M.clean(b / 10000)) + ' m²'] }; }
+    const b = r.int(2, 60) * 50;
     return { q: 'Convert ' + fmt(b) + ' mm² to cm².', ans: ansNum(M.clean(b / 100)), hint: 'Divide by 100.', steps: [fmt(b) + ' ÷ 100 = ' + fmt(M.clean(b / 100)) + ' cm²'] };
   } });
 
@@ -768,6 +827,7 @@
   const dataset = M.dataset;
   def({ id: 'y7-stats-range', year: Y, topic: 'stats', tier: 1, quick: true, gen: function (r) {
     const d = dataset(r, r.int(5, 7), 2, 40), mx = Math.max.apply(null, d), mn = Math.min.apply(null, d);
+    if (mx === mn) return null;
     return { q: 'Find the range of these numbers:<br><b>' + d.join(', ') + '</b>', ans: ansNum(mx - mn), hint: 'Range = largest − smallest.', steps: ['Largest = ' + mx + ', smallest = ' + mn, 'Range = ' + mx + ' ' + MINUS + ' ' + mn + ' = ' + (mx - mn)] };
   } });
 

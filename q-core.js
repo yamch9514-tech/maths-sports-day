@@ -51,7 +51,7 @@
 
   /* ---------- Number helpers ---------- */
   function gcd(a, b) { a = Math.abs(a); b = Math.abs(b); while (b) { const t = a % b; a = b; b = t; } return a; }
-  function lcm(a, b) { return Math.abs(a * b) / gcd(a, b); }
+  function lcm(a, b) { if (a === 0 || b === 0) return 0; return Math.abs(a * b) / gcd(a, b); }
   function clean(x) { return parseFloat(Number(x).toPrecision(12)); }
   const MINUS = '−';
   const NNBSP = ' '; // narrow no-break space for thousands (Cambridge style: 45 000)
@@ -165,7 +165,7 @@
   // omitted / non-array values shuffle so the correct answer is never locked to Option A.
   function ansMC(correct, distractors, rng, keepOrder) {
     const opts = [correct];
-    distractors.forEach(function (d) { if (opts.indexOf(d) < 0) opts.push(d); });
+    distractors.forEach(function (d) { if (d != null && opts.indexOf(d) < 0) opts.push(d); });
     const chosen = [opts[0]].concat(rng.shuffle(opts.slice(1)).slice(0, 3));
     let shown;
     if (Array.isArray(keepOrder)) {
@@ -178,7 +178,7 @@
   }
   function ansMCOrdered(orderedList, correct, rng) {
     const unique = [];
-    orderedList.forEach(function (o) { if (unique.indexOf(o) < 0) unique.push(o); });
+    orderedList.forEach(function (o) { if (o != null && unique.indexOf(o) < 0) unique.push(o); });
     if (unique.indexOf(correct) < 0) unique.push(correct);
     let shown;
     if (unique.length <= 4) {
@@ -544,15 +544,102 @@
   /* ---------- Topics & generator registry ---------- */
   const TOPICS = { 7: [], 8: [], 9: [] };
   const GENS = [];
-  function topic(year, id, unit, name, strand) { TOPICS[year].push({ id: id, unit: unit, name: name, strand: strand, year: year }); }
-  function def(g) { GENS.push(g); }
+  function topic(year, id, unit, name, strand) {
+    if (!TOPICS[year]) TOPICS[year] = [];
+    const entry = { id: id, unit: unit, name: name, strand: strand, year: year };
+    for (let i = 0; i < TOPICS[year].length; i++) {
+      if (TOPICS[year][i].id === id) { TOPICS[year][i] = entry; return; }
+    }
+    TOPICS[year].push(entry);
+  }
+  function def(g) {
+    for (let i = 0; i < GENS.length; i++) {
+      if (GENS[i].id === g.id && GENS[i].year === g.year) { GENS[i] = g; return; }
+    }
+    GENS.push(g);
+  }
 
   const STRANDS = { N: 'Number', A: 'Algebra', G: 'Geometry & measure', S: 'Statistics & probability' };
   const NAMES_F = ['Aisha', 'Priya', 'Mei Ling', 'Siti', 'Nurul', 'Farah', 'Divya', 'Hui Min'];
   const NAMES_M = ['Wei Ming', 'Hafiz', 'Arjun', 'Jun Hao', 'Ravi', 'Kai', 'Aiman', 'Daniel'];
   const NAMES = NAMES_F.concat(NAMES_M);
 
-  function topicOf(year, id) { return TOPICS[year].filter(function (t) { return t.id === id; })[0]; }
+  function topicOf(year, id) { return (TOPICS[year] || []).filter(function (t) { return t.id === id; })[0]; }
+
+  /* ---------- Deduplication & session history (deterministic per rng) ---------- */
+  const SKIP_KEY_FIELDS = {
+    uid: 1, gen: 1, year: 1, topic: 1, tier: 1, topicName: 1, unit: 1, strand: 1,
+    hint: 1, work: 1, sol: 1, solution: 1, explain: 1, explanation: 1, steps: 1, note: 1
+  };
+  function normStr(val) {
+    return String(val == null ? '' : val).replace(/\s+/g, ' ').trim();
+  }
+  function normValue(val) {
+    if (val == null || typeof val === 'number' || typeof val === 'boolean') return val;
+    if (typeof val === 'string') return normStr(val);
+    if (Array.isArray(val)) return val.map(normValue);
+    if (typeof val === 'object') {
+      if (val.type === 'mc') {
+        return {
+          type: 'mc',
+          show: normStr(val.show),
+          options: (val.options || []).map(normStr).sort()
+        };
+      }
+      if (val.type === 'num') {
+        return {
+          type: 'num',
+          value: val.value,
+          form: val.form || '',
+          show: normStr(val.show)
+        };
+      }
+      const out = {};
+      Object.keys(val).sort().forEach(function (k) { out[k] = normValue(val[k]); });
+      return out;
+    }
+    return String(val);
+  }
+  // Canonical content fingerprint for a question (ignores uid, generator metadata,
+  // explanation text, whitespace differences, and shuffled MC option order).
+  function questionKey(q) {
+    if (!q || typeof q !== 'object') return '';
+    const canon = {};
+    Object.keys(q).sort().forEach(function (k) {
+      if (!SKIP_KEY_FIELDS[k]) canon[k] = normValue(q[k]);
+    });
+    return JSON.stringify(canon);
+  }
+
+  const rngHistory = typeof WeakMap !== 'undefined' ? new WeakMap() : null;
+  function getHistory(rng) {
+    if (!rng || typeof rng !== 'object') return { seen: {}, genCounts: {}, lastGen: null, lastTopic: null };
+    if (rngHistory) {
+      let h = rngHistory.get(rng);
+      if (!h) { h = { seen: {}, genCounts: {}, lastGen: null, lastTopic: null }; rngHistory.set(rng, h); }
+      return h;
+    }
+    if (!rng._msdHist) rng._msdHist = { seen: {}, genCounts: {}, lastGen: null, lastTopic: null };
+    return rng._msdHist;
+  }
+  function resetHistory(rng) {
+    if (!rng || typeof rng !== 'object') return;
+    const blank = { seen: {}, genCounts: {}, lastGen: null, lastTopic: null };
+    if (rngHistory) rngHistory.set(rng, blank);
+    else rng._msdHist = blank;
+  }
+  function hasSeen(seen, key) {
+    if (!seen) return false;
+    if (typeof seen.has === 'function') return seen.has(key);
+    if (Array.isArray(seen)) return seen.indexOf(key) >= 0;
+    return !!seen[key];
+  }
+  function addSeen(seen, key) {
+    if (!seen) return;
+    if (typeof seen.add === 'function') seen.add(key);
+    else if (Array.isArray(seen)) { if (seen.indexOf(key) < 0) seen.push(key); }
+    else seen[key] = true;
+  }
 
   let uidCounter = 0;
   function make(g, rng) {
@@ -579,20 +666,111 @@
       return true;
     });
   }
-  // pick a question: topic first (balanced revision), then generator; avoids recently used generators
-  function pick(rng, filter, recent) {
+
+  // Choose candidate generators with fair coverage and no immediate repeats
+  function rankCandidates(gens, recent, hist) {
+    // 1. Prefer generators not in caller's `recent` and unused in this rng session
+    let cand = gens.filter(function (g) {
+      return recent.indexOf(g.id) < 0 && !hist.genCounts[g.id];
+    });
+    // 2. Next, prefer generators not in caller's `recent` (least-used first)
+    if (!cand.length) {
+      const notRecent = gens.filter(function (g) { return recent.indexOf(g.id) < 0; });
+      if (notRecent.length) cand = notRecent;
+    }
+    // 3. Otherwise, use the least-used generators in the pool and avoid repeating the last one
+    if (!cand.length) {
+      let minUse = Infinity;
+      gens.forEach(function (g) {
+        const c = hist.genCounts[g.id] || 0;
+        if (c < minUse) minUse = c;
+      });
+      cand = gens.filter(function (g) { return (hist.genCounts[g.id] || 0) === minUse; });
+    }
+    const lastId = recent.length ? recent[recent.length - 1] : hist.lastGen;
+    if (cand.length > 1 && lastId) {
+      const noImmediate = cand.filter(function (g) { return g.id !== lastId; });
+      if (noImmediate.length) cand = noImmediate;
+    }
+    return cand;
+  }
+
+  function pickOneFrom(cand, rng, hist) {
+    const topics = [];
+    cand.forEach(function (g) { if (topics.indexOf(g.topic) < 0) topics.push(g.topic); });
+    let topicChoices = topics;
+    if (topics.length > 1 && hist.lastTopic) {
+      const otherTopics = topics.filter(function (tp) { return tp !== hist.lastTopic; });
+      if (otherTopics.length) topicChoices = otherTopics;
+    }
+    const tp = rng.pick(topicChoices);
+    return rng.pick(cand.filter(function (x) { return x.topic === tp; }));
+  }
+
+  // pick a question: topic first (balanced revision), then generator;
+  // avoids duplicate question instances, back-to-back repeats, and recently used generators.
+  function pick(rng, filter, recent, seen) {
     recent = recent || [];
     let gens = pool(filter);
     if (!gens.length) { const f2 = Object.assign({}, filter); delete f2.tiers; gens = pool(f2); }
     if (!gens.length) { const f3 = Object.assign({}, filter); delete f3.tiers; delete f3.quick; gens = pool(f3); }
     if (!gens.length) return null;
-    let fresh = gens.filter(function (g) { return recent.indexOf(g.id) < 0; });
-    if (!fresh.length) fresh = gens;
-    const topics = [];
-    fresh.forEach(function (g) { if (topics.indexOf(g.topic) < 0) topics.push(g.topic); });
-    const tp = rng.pick(topics);
-    const g = rng.pick(fresh.filter(function (x) { return x.topic === tp; }));
-    return make(g, rng);
+
+    const hist = getHistory(rng);
+    const exhausted = {};
+    let fallbackQ = null;
+    const MAX_PER_GEN = 16;
+
+    // Try candidate generators (preferring fresh / least-used) until a non-redundant question is found
+    while (true) {
+      const remaining = gens.filter(function (g) { return !exhausted[g.id]; });
+      if (!remaining.length) break;
+
+      const cand = rankCandidates(remaining, recent, hist);
+      const g = pickOneFrom(cand, rng, hist);
+
+      let chosen = null;
+      for (let attempt = 0; attempt < MAX_PER_GEN; attempt++) {
+        const q = make(g, rng);
+        const key = questionKey(q);
+        if (!fallbackQ) fallbackQ = q;
+        if (!hist.seen[key] && !hasSeen(seen, key)) {
+          chosen = q;
+          hist.seen[key] = true;
+          addSeen(seen, key);
+          break;
+        }
+      }
+
+      if (chosen) {
+        hist.genCounts[g.id] = (hist.genCounts[g.id] || 0) + 1;
+        hist.lastGen = g.id;
+        hist.lastTopic = g.topic;
+        return chosen;
+      }
+      exhausted[g.id] = true;
+    }
+
+    // All generators in the pool have exhausted unique instances; return a valid fallback
+    if (fallbackQ) {
+      hist.genCounts[fallbackQ.gen] = (hist.genCounts[fallbackQ.gen] || 0) + 1;
+      hist.lastGen = fallbackQ.gen;
+      hist.lastTopic = fallbackQ.topic;
+    }
+    return fallbackQ;
+  }
+
+  // Convenience helper: generate `count` non-redundant questions for a round
+  function pickSet(rng, filter, count, seen) {
+    const out = [];
+    const recent = [];
+    for (let i = 0; i < count; i++) {
+      const q = pick(rng, filter, recent, seen);
+      if (!q) break;
+      out.push(q);
+      recent.push(q.gen);
+    }
+    return out;
   }
 
   const API = {
@@ -601,7 +779,9 @@
     fracHTML: fracHTML, mixedHTML: mixedHTML, fracOrInt: fracOrInt, fx: fx, v: v, lin: lin, pow: pow, vec: vec, coord: coord, rec: rec,
     ansNum: ansNum, ansFrac: ansFrac, ansMC: ansMC, ansMCOrdered: ansMCOrdered, parseInput: parseInput, check: check,
     DG: DG, machine: machine, table: table, parallelInfo: parallelInfo, dataset: dataset, MINUS: MINUS,
-    TOPICS: TOPICS, GENS: GENS, STRANDS: STRANDS, NAMES: NAMES, NAMES_F: NAMES_F, NAMES_M: NAMES_M, topic: topic, def: def, make: make, pool: pool, pick: pick, topicOf: topicOf
+    TOPICS: TOPICS, GENS: GENS, STRANDS: STRANDS, NAMES: NAMES, NAMES_F: NAMES_F, NAMES_M: NAMES_M,
+    topic: topic, def: def, make: make, pool: pool, pick: pick, pickSet: pickSet, topicOf: topicOf,
+    questionKey: questionKey, resetHistory: resetHistory
   };
   root.MSD = API;
   if (typeof module !== 'undefined' && module.exports) module.exports = API;

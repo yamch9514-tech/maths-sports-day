@@ -56,9 +56,10 @@
       return { q: 'Simplify ' + pow(a, hi) + ' ÷ ' + pow(a, lo) + '<br><small>Give your answer as a single power of ' + a + '.</small>', ans: ansMC(pow(a, hi - lo), [pow(a, hi + lo), pow(1, hi - lo), pow(a, hi * lo)], r),
         hint: 'When you divide powers of the same number, subtract the indices.', steps: [pow(a, hi) + ' ÷ ' + pow(a, lo) + ' = ' + a + '<sup>' + hi + ' ' + MINUS + ' ' + lo + '</sup> = ' + pow(a, hi - lo)] }; }
     if (t === 2) { const b = r.int(2, 25); return { q: 'Work out ' + pow(b, 0), ans: ansNum(1), hint: 'Any non-zero number to the power 0 is 1.', steps: ['Any non-zero number to the power 0 equals 1.', pow(b, 0) + ' = 1'] }; }
-    const b = r.pick([2, 3, 5, 10]), hi = r.int(4, 7), lo = r.int(1, hi - 2), val = Math.pow(b, hi - lo);
-    if (val > 1000) return null;
-    return { q: 'Work out ' + pow(b, hi) + ' ÷ ' + pow(b, lo), ans: ansNum(val), hint: 'Subtract the indices first.', steps: [pow(b, hi) + ' ÷ ' + pow(b, lo) + ' = ' + pow(b, hi - lo), '= ' + val] };
+    const p = r.int(2, 6), q = r.int(2, 5);
+    if (p === 2 && q === 2) return null;
+    return { q: 'Simplify (' + pow(a, p) + ')<sup>' + q + '</sup><br><small>Give your answer as a single power of ' + a + '.</small>', ans: ansMC(pow(a, p * q), [pow(a, p + q), pow(a * q, p), pow(a, Math.abs(p - q) || 1)], r),
+      hint: 'When you raise a power to another power, multiply the indices.', steps: ['(' + pow(a, p) + ')<sup>' + q + '</sup> = ' + a + '<sup>' + p + ' × ' + q + '</sup> = ' + pow(a, p * q)] };
   } });
 
   function pfString(ex) { // ex: {2:e2,3:e3,5:e5,7:e7}
@@ -137,7 +138,8 @@
   def({ id: 'y8-alg-expand', year: Y, topic: 'alg', tier: 2, quick: true, gen: function (r) {
     const a = r.int(2, 6), b = r.int(1, 5), c = r.nonZero(-9, 9);
     const correct = lin([[a * b, sq(x)], [a * c, x]]);
-    const ds = [lin([[a * b, sq(x)], [c, '']]), lin([[a * b, x], [a * c, x]]) === correct ? '' : lin([[a * b, x], [a * c, '']]), lin([[a * b, sq(x)], [-a * c, x]]), lin([[a + b, sq(x)], [a * c, x]])].filter(Boolean);
+    const ds = [lin([[a * b, sq(x)], [c, '']]), lin([[a * b, x], [a * c, '']]), lin([[a * b, sq(x)], [-a * c, x]])];
+    if (a + b !== a * b) ds.push(lin([[a + b, sq(x)], [a * c, x]]));
     return { q: 'Expand ' + a + x + '(' + lin([[b, x], [c, '']]) + ')', ans: ansMC(correct, ds, r), hint: 'Multiply ' + a + x + ' by each term. ' + x + ' × ' + x + ' = ' + sq(x) + '.',
       steps: [a + x + ' × ' + lin([[b, x]]) + ' = ' + lin([[a * b, sq(x)]]), a + x + ' × ' + paren(c) + ' = ' + lin([[a * c, x]]), 'Answer: ' + correct] };
   } });
@@ -188,16 +190,6 @@
     const V = v('v'), U = v('u'), A = v('a'), Tt = v('t');
     return { q: 'Make ' + Tt + ' the subject of the formula ' + V + ' = ' + U + ' + ' + A + Tt, ans: ansMC(Tt + ' = ' + fx(V + ' ' + MINUS + ' ' + U, A), [Tt + ' = ' + fx(V + ' + ' + U, A), Tt + ' = ' + fx(V, A) + ' ' + MINUS + ' ' + U, Tt + ' = ' + fx(U + ' ' + MINUS + ' ' + V, A)], r),
       hint: 'Subtract ' + U + ' from both sides, then divide by ' + A + '.', steps: [V + ' ' + MINUS + ' ' + U + ' = ' + A + Tt, Tt + ' = ' + fx(V + ' ' + MINUS + ' ' + U, A)] };
-  } });
-
-  def({ id: 'y8-alg-formula', year: Y, topic: 'alg', tier: 1, quick: true, gen: function (r) {
-    const t = r.int(0, 2);
-    if (t === 0) { const u = r.int(0, 20), a = r.int(2, 10), tt = r.int(2, 10), res = u + a * tt;
-      return { q: 'Use the formula ' + v('v') + ' = ' + v('u') + ' + ' + v('a') + v('t') + ' to find ' + v('v') + ' when ' + v('u') + ' = ' + u + ', ' + v('a') + ' = ' + a + ' and ' + v('t') + ' = ' + tt + '.', ans: ansNum(res), hint: v('a') + v('t') + ' means ' + v('a') + ' × ' + v('t') + '.', steps: [v('v') + ' = ' + u + ' + ' + a + ' × ' + tt, '= ' + u + ' + ' + a * tt + ' = ' + res] }; }
-    if (t === 1) { const C = r.pick([0, 10, 20, 25, 30, 35, 40, 100, -10, -40, 5, 15]), F_ = M.clean(1.8 * C + 32);
-      return { q: 'The formula ' + v('F') + ' = 1.8' + v('C') + ' + 32 changes degrees Celsius to degrees Fahrenheit. Find ' + v('F') + ' when ' + v('C') + ' = ' + fmt(C) + '.', ans: ansNum(F_), hint: 'Multiply by 1.8, then add 32.', steps: ['1.8 × ' + paren(C) + ' = ' + fmt(M.clean(1.8 * C)), fmt(M.clean(1.8 * C)) + ' + 32 = ' + fmt(F_)] }; }
-    const l = r.int(3, 20), w = r.int(2, 15), res = 2 * (l + w);
-    return { q: 'The perimeter of a rectangle is ' + v('P') + ' = 2(' + v('l') + ' + ' + v('w') + '). Find ' + v('P') + ' when ' + v('l') + ' = ' + l + ' and ' + v('w') + ' = ' + w + '.', ans: ansNum(res), hint: 'Add inside the bracket first.', steps: [l + ' + ' + w + ' = ' + (l + w), '2 × ' + (l + w) + ' = ' + res] };
   } });
 
   def({ id: 'y8-alg-ineq', year: Y, topic: 'alg', tier: 2, quick: true, gen: function (r) {
@@ -316,7 +308,7 @@
   def({ id: 'y8-ang-paralg', year: Y, topic: 'ang', tier: 3, quick: false, gen: function (r) {
     const th = angNot90(r, 45, 135), pr = r.pick([['AR', 'AR'], ['BL', 'AR'], ['BR', 'AL'], ['AL', 'AL']]);
     const val = { AR: th, AL: 180 - th, BL: th, BR: 180 - th }, target = val[pr[1]];
-    const a = r.int(2, 5), b = target - a * Math.floor(target / a) + a * r.int(0, 3) ;
+    const a = r.int(2, 5), b = target - a * Math.floor(target / a) + a * r.int(0, 3);
     const k = (target - b) / a;
     if (k !== Math.round(k) || k <= 0 || b === 0) return null;
     const expr = lin([[a, 'x'], [b, '']]);
@@ -444,7 +436,7 @@
 
   def({ id: 'y8-seq-findnth', year: Y, topic: 'seq', tier: 2, quick: false, gen: function (r) {
     const a = r.nonZero(-6, 9), b = r.nonZero(-10, 12);
-    if (a === 1 || a === -1) return null;
+    if (a === 1 || a === -1 || a + b === 0) return null;
     const t = [1, 2, 3, 4].map(function (k) { return a * k + b; }), correct = nthExpr(a, b);
     return { q: 'Which is the <i>n</i>th term of this sequence?<br><b>' + t.map(fmt).join(', ') + ', …</b>', ans: ansMC(correct, [nthExpr(a, a + b), lin([[1, n], [a, '']]), nthExpr(a, -b), nthExpr(a + b, a)], r),
       hint: 'The difference between terms tells you the number in front of ' + n + '.', steps: ['The terms go ' + (a > 0 ? 'up' : 'down') + ' by ' + Math.abs(a) + ' each time, so start with ' + lin([[a, n]]) + '.', 'When ' + n + ' = 1, ' + lin([[a, n]]) + ' = ' + fmt(a) + '. The first term is ' + fmt(t[0]) + ', so ' + (b > 0 ? 'add ' + b : 'subtract ' + (-b)) + '.', 'Answer: ' + correct] };
@@ -490,10 +482,11 @@
   } });
 
   def({ id: 'y8-pct-sale', year: Y, topic: 'pct', tier: 3, quick: false, gen: function (r) {
-    const p = r.pick([15, 35, 45, 12, 18, 65]), price = r.pick([24, 36, 48, 60, 84, 120, 150, 240]), res = M.clean(price * (1 - p / 100));
+    const p = r.pick([10, 15, 20, 25, 30, 40]), orig = r.pick([40, 60, 80, 100, 120, 140, 160, 180, 200, 240]);
+    const mult = M.clean(1 - p / 100), sale = M.clean(orig * mult);
     const item = r.pick(['a jacket', 'a pair of trainers', 'a school bag', 'a badminton racket']);
-    return { q: 'In a sale, all prices are reduced by ' + p + '%. ' + item.charAt(0).toUpperCase() + item.slice(1) + ' normally costs RM' + price + '. What is the sale price, in RM?', ans: ansNum(res, { show: money(res) }), hint: 'Use a multiplier: 100% − ' + p + '% = ' + (100 - p) + '%.',
-      steps: ['Multiplier = ' + fmt(M.clean(1 - p / 100)), price + ' × ' + fmt(M.clean(1 - p / 100)) + ' = ' + money(res)] };
+    return { q: 'In a sale, all prices are reduced by ' + p + '%. ' + item.charAt(0).toUpperCase() + item.slice(1) + ' costs RM' + fmt(sale) + ' in the sale. What was its original price, in RM?', ans: ansNum(orig, { show: money(orig) }), hint: 'The sale price is ' + (100 - p) + '% of the original price, so divide by ' + fmt(mult) + '.',
+      steps: ['Sale price is 100% ' + MINUS + ' ' + p + '% = ' + (100 - p) + '% = ' + fmt(mult) + ' of the original', 'Original price = ' + fmt(sale) + ' ÷ ' + fmt(mult) + ' = ' + money(orig)] };
   } });
 
   /* ===== Unit 11 Graphs ===== */
@@ -525,18 +518,20 @@
       steps: ['Change in ' + y + ' = ' + fmt(y2) + ' ' + MINUS + ' ' + paren(y1) + ' = ' + fmt(y2 - y1), 'Change in ' + x + ' = ' + fmt(x2) + ' ' + MINUS + ' ' + paren(x1) + ' = ' + d, 'Gradient = ' + fmt(y2 - y1) + ' ÷ ' + d + ' = ' + fmt(m)] };
   } });
 
-  def({ id: 'y8-graph-eq', year: Y, topic: 'graph', tier: 2, quick: true, gen: function (r) {
-    const m = r.nonZero(-5, 6), c = r.nonZero(-8, 8);
-    if (m === c) return null;
+  def({ id: 'y8-graph-eq', year: Y, topic: 'graph', tier: 2, quick: false, gen: function (r) {
+    const m = r.nonZero(-4, 5), c = r.nonZero(-8, 8), x1 = r.nonZero(-4, 4), y1 = m * x1 + c;
+    if (m === c || y1 === 0 || y1 === -c) return null;
     const eq = function (mm, cc) { return y + ' = ' + lin([[mm, x], [cc, '']]); };
-    return { q: 'Which is the equation of the line with gradient ' + fmt(m) + ' and ' + y + '-intercept ' + fmt(c) + '?', ans: ansMC(eq(m, c), [eq(c, m), eq(m, -c), eq(-m, c)], r),
-      hint: 'Use ' + y + ' = ' + v('m') + x + ' + ' + v('c') + '.', steps: [v('m') + ' = ' + fmt(m) + ' and ' + v('c') + ' = ' + fmt(c), 'So ' + eq(m, c)] };
+    return { q: 'Which is the equation of the straight line with gradient ' + fmt(m) + ' that passes through ' + coord(x1, y1) + '?', ans: ansMC(eq(m, c), [eq(m, y1), eq(m, -c), eq(m, y1 + m * x1)], r),
+      hint: 'Substitute ' + x + ' = ' + fmt(x1) + ', ' + y + ' = ' + fmt(y1) + ' and ' + v('m') + ' = ' + fmt(m) + ' into ' + y + ' = ' + v('m') + x + ' + ' + v('c') + ' to find ' + v('c') + '.',
+      steps: [fmt(y1) + ' = ' + fmt(m) + ' × ' + paren(x1) + ' + ' + v('c'), v('c') + ' = ' + fmt(y1) + ' ' + MINUS + ' ' + paren(m * x1) + ' = ' + fmt(c), 'So ' + eq(m, c)] };
   } });
 
   /* ===== Unit 12 Ratio and proportion ===== */
   def({ id: 'y8-ratio-units', year: Y, topic: 'ratio', tier: 1, quick: true, gen: function (r) {
     const t = r.pick([['cm', 'm', 'm', 100], ['g', 'kg', 'kg', 1000], ['minutes', 'hour', 'hours', 60], ['mm', 'cm', 'cm', 10], ['ml', 'litre', 'litres', 1000]]);
     let p, q, g = 0; do { p = r.int(1, 9); q = r.int(1, 9); } while ((p === q || gcd(p, q) !== 1) && g++ < 50);
+    if (p === q || gcd(p, q) !== 1) return null;
     const bigUnits = r.int(1, 5), bigLab = bigUnits === 1 ? t[1] : t[2], small = bigUnits * t[3] * p / q;
     if (small !== Math.round(small) || small >= bigUnits * t[3] * 3) return null;
     const A = small, B = bigUnits, k = gcd(A, B * t[3]);
@@ -601,15 +596,18 @@
       hint: 'Draw a 6 × 6 sample-space table of totals: there are 36 outcomes.', steps: ['There are 36 equally likely outcomes.', 'Totals of ' + s + ': ' + cnt + ' ways', 'Probability = ' + F(cnt, 36) + (f.d !== 36 ? ' = ' + F(f.n, f.d) : '')] };
   } });
 
-  def({ id: 'y8-prob-twospin', year: Y, topic: 'prob', tier: 3, quick: false, gen: function (r) {
-    const a = r.int(3, 5), b = r.int(2, 4), kind = r.pick(['even', 'odd', 'greater']);
-    let cnt = 0; const T = a + b > 6 ? r.int(4, a + b - 1) : 4;
-    for (let i = 1; i <= a; i++) for (let j = 1; j <= b; j++) { const s = i + j; if ((kind === 'even' && s % 2 === 0) || (kind === 'odd' && s % 2 === 1) || (kind === 'greater' && s > T)) cnt++; }
-    if (cnt === 0) return null;
-    const desc = kind === 'greater' ? 'greater than ' + T : kind;
-    return { q: 'Spinner A is numbered 1 to ' + a + ' and spinner B is numbered 1 to ' + b + '. Both are fair. They are spun and the two numbers are added. What is the probability that the total is ' + desc + '?',
-      ans: ansFrac(cnt, a * b, 'any', { allowDecimal: true, show: F(cnt, a * b) + (fr(cnt, a * b).d !== a * b ? ' = ' + F(fr(cnt, a * b).n, fr(cnt, a * b).d) : '') }),
-      hint: 'Make a sample-space table with ' + a + ' × ' + b + ' = ' + a * b + ' outcomes.', steps: ['There are ' + a + ' × ' + b + ' = ' + a * b + ' equally likely outcomes.', cnt + ' of them give a total that is ' + desc + '.', 'Probability = ' + F(cnt, a * b)] };
+  def({ id: 'y8-prob-exp', year: Y, topic: 'prob', tier: 3, quick: false, gen: function (r) {
+    const N = r.pick([20, 25, 40, 50, 80, 100]), mult = r.pick([3, 4, 5, 6, 8, 10]), Mtot = N * mult;
+    const k = r.int(3, Math.floor(N * 0.6));
+    if (gcd(k, N) === N) return null;
+    const sc = r.pick([
+      ['A biased dice is rolled ' + N + ' times and lands on 6 exactly ' + k + ' times.', 'land on 6', 'rolls'],
+      ['A biased spinner is spun ' + N + ' times and lands on red ' + k + ' times.', 'land on red', 'spins'],
+      ['A drawing pin is dropped ' + N + ' times and lands point up ' + k + ' times.', 'land point up', 'drops']
+    ]);
+    return { q: sc[0] + ' Use this experimental probability to estimate how many times it would ' + sc[1] + ' in ' + Mtot + ' ' + sc[2] + '.',
+      ans: ansNum(k * mult), hint: 'Experimental probability = ' + k + ' ÷ ' + N + '. Multiply this by ' + Mtot + '.',
+      steps: ['Experimental probability = ' + F(k, N), 'Expected number = ' + F(k, N) + ' × ' + Mtot + ' = ' + k + ' × ' + mult + ' = ' + k * mult] };
   } });
 
   /* ===== Unit 14 Position and transformation ===== */

@@ -80,8 +80,8 @@
         steps: [p + ' × ' + q + ' = ' + P + ', ' + ten(a) + ' × ' + ten(b) + ' = ' + ten(a + b), P + ' × ' + ten(a + b) + (big ? ' = ' + sf(mm, ee) : ''), 'Answer: ' + sf(mm, ee)] };
     }
     const pr = r.pick([[2, 2], [2, 3], [2, 4], [3, 2], [3, 3], [4, 2]]), kq = pr[0], k = pr[1], top = kq * k;
-    const hi = a + b, lo = r.int(1, hi - 1);
-    const ds = [sf(k, hi + lo), sf(top - kq, hi - lo), sf(k, Math.round(hi / lo) === hi / lo ? hi / lo : hi - lo + 1), sf(k, hi - lo + 2), sf(kq, hi - lo)];
+    const hi = a + b, lo = r.int(1, hi - 1), wrongCoeff = top - kq === k ? k + 1 : top - kq;
+    const ds = [sf(k, hi + lo), sf(wrongCoeff, hi - lo), sf(k, Math.round(hi / lo) === hi / lo ? hi / lo : hi - lo + 1), sf(k, hi - lo + 2), sf(kq, hi - lo)];
     return { q: 'Work out (' + sf(top, hi) + ') ÷ (' + sf(kq, lo) + ')<br><small>Give your answer in standard form.</small>', ans: ansMC(sf(k, hi - lo), ds, r),
       hint: 'Divide the numbers, subtract the powers of 10.', steps: [top + ' ÷ ' + kq + ' = ' + k, ten(hi) + ' ÷ ' + ten(lo) + ' = ' + ten(hi - lo), 'Answer: ' + sf(k, hi - lo)] };
   } });
@@ -95,23 +95,24 @@
 
   /* ===== Unit 2 Expressions and formulae ===== */
   def({ id: 'y9-expr-sub', year: Y, topic: 'expr', tier: 1, quick: true, gen: function (r) {
-    if (r.chance(0.5)) { const a = -r.int(1, 5), b = r.int(1, 8), res = 3 * a * a - 2 * b;
-      return { q: 'Find the value of 3' + sq(v('a')) + ' ' + MINUS + ' 2' + v('b') + ' when ' + v('a') + ' = ' + fmt(a) + ' and ' + v('b') + ' = ' + b + '.', ans: ansNum(res), hint: 'Square before multiplying by 3.', steps: ['3 × (' + fmt(a) + ')<sup>2</sup> = ' + 3 * a * a, '2 × ' + b + ' = ' + 2 * b, 3 * a * a + ' ' + MINUS + ' ' + 2 * b + ' = ' + fmt(res)] }; }
+    if (r.chance(0.5)) { const a = r.nonZero(-6, 6), b = r.nonZero(-6, 6), av = r.nonZero(-5, 5), bv = r.nonZero(-5, 5), res = a * av + b * bv;
+      return { q: 'Find the value of ' + lin([[a, v('a')], [b, v('b')]]) + ' when ' + v('a') + ' = ' + fmt(av) + ' and ' + v('b') + ' = ' + fmt(bv) + '.', ans: ansNum(res), hint: 'Substitute the values carefully, watching negative signs.',
+        steps: [fmt(a) + ' × ' + paren(av) + ' = ' + fmt(a * av), fmt(b) + ' × ' + paren(bv) + ' = ' + fmt(b * bv), fmt(a * av) + op(b * bv) + ' = ' + fmt(res)] }; }
     const k = r.pick([2, 4]), xv = k * r.nonZero(-6, 6), c = r.nonZero(-9, 9), res = xv / k + c;
     return { q: 'Find the value of ' + fx(x, k) + op(c) + ' when ' + x + ' = ' + fmt(xv) + '.', ans: ansNum(res), hint: 'Divide ' + fmt(xv) + ' by ' + k + ' first.', steps: [fmt(xv) + ' ÷ ' + k + ' = ' + fmt(xv / k), fmt(xv / k) + op(c) + ' = ' + fmt(res)] };
   } });
 
   def({ id: 'y9-expr-dbl', year: Y, topic: 'expr', tier: 2, quick: true, gen: function (r) {
-    const a = r.nonZero(-9, 9), b = r.nonZero(-9, 9), s = a + b, p = a * b;
-    const X2 = sq(x), correct = lin([[1, X2], [s, x], [p, '']]);
+    const X2 = sq(x);
+    if (r.chance(0.35)) {
+      const a = r.nonZero(-9, 9), correct = lin([[1, X2], [2 * a, x], [a * a, '']]);
+      return { q: 'Expand and simplify (' + lin([[1, x], [a, '']]) + ')<sup>2</sup>', ans: ansMC(correct, [lin([[1, X2], [a * a, '']]), lin([[1, X2], [a, x], [a * a, '']]), lin([[1, X2], [2 * a, x], [2 * a, '']]), lin([[1, X2], [-2 * a, x], [a * a, '']])], r),
+        hint: 'Write it as (' + lin([[1, x], [a, '']]) + ')(' + lin([[1, x], [a, '']]) + ').', steps: ['(' + lin([[1, x], [a, '']]) + ')(' + lin([[1, x], [a, '']]) + ') = ' + lin([[1, X2], [a, x], [a, x], [a * a, '']]), '= ' + correct] };
+    }
+    const a = r.nonZero(-9, 9), b = r.intNot(-9, 9, [0, a, -a]), s = a + b, p = a * b;
+    const correct = lin([[1, X2], [s, x], [p, '']]);
     return { q: 'Expand and simplify (' + lin([[1, x], [a, '']]) + ')(' + lin([[1, x], [b, '']]) + ')', ans: ansMC(correct, [lin([[1, X2], [p, '']]), lin([[1, X2], [s, x], [-p, '']]), lin([[1, X2], [p, x], [s, '']]), lin([[1, X2], [-s, x], [p, '']]), lin([[1, X2], [2 * a, x], [p, '']])], r),
       hint: 'Multiply each term in the first bracket by each term in the second (FOIL).', steps: [x + ' × ' + x + ' = ' + X2 + ', ' + x + ' × ' + paren(b) + ' = ' + lin([[b, x]]) + ', ' + fmt(a) + ' × ' + x + ' = ' + lin([[a, x]]) + ', ' + fmt(a) + ' × ' + paren(b) + ' = ' + fmt(p), 'Collect: ' + correct] };
-  } });
-
-  def({ id: 'y9-expr-sq', year: Y, topic: 'expr', tier: 3, quick: false, gen: function (r) {
-    const a = r.nonZero(-9, 9), X2 = sq(x), correct = lin([[1, X2], [2 * a, x], [a * a, '']]);
-    return { q: 'Expand and simplify (' + lin([[1, x], [a, '']]) + ')<sup>2</sup>', ans: ansMC(correct, [lin([[1, X2], [a * a, '']]), lin([[1, X2], [a, x], [a * a, '']]), lin([[1, X2], [2 * a, x], [2 * a, '']]), lin([[1, X2], [-2 * a, x], [a * a, '']])], r),
-      hint: 'Write it as (' + lin([[1, x], [a, '']]) + ')(' + lin([[1, x], [a, '']]) + ').', steps: ['(' + lin([[1, x], [a, '']]) + ')(' + lin([[1, x], [a, '']]) + ') = ' + lin([[1, X2], [a, x], [a, x], [a * a, '']]), '= ' + correct] };
   } });
 
   def({ id: 'y9-expr-idx', year: Y, topic: 'expr', tier: 2, quick: true, gen: function (r) {
@@ -133,15 +134,21 @@
   } });
 
   def({ id: 'y9-expr-subject', year: Y, topic: 'expr', tier: 3, quick: false, gen: function (r) {
-    const t = r.int(0, 2);
+    const t = r.int(0, 4);
     if (t === 0) { const A = v('A'), b = v('b'), h = v('h');
       return { q: 'Make ' + h + ' the subject of ' + A + ' = ' + F(1, 2) + b + h, ans: ansMC(h + ' = ' + fx('2' + A, b), [h + ' = ' + fx(A, '2' + b), h + ' = ' + fx('2' + b, A), h + ' = 2' + A + ' ' + MINUS + ' ' + b], r),
         hint: 'Multiply both sides by 2, then divide by ' + b + '.', steps: ['2' + A + ' = ' + b + h, h + ' = ' + fx('2' + A, b)] }; }
     if (t === 1) { const C = v('C'), rr = v('r');
       return { q: 'Make ' + rr + ' the subject of ' + C + ' = 2π' + rr, ans: ansMC(rr + ' = ' + fx(C, '2π'), [rr + ' = 2π' + C, rr + ' = ' + C + ' ' + MINUS + ' 2π', rr + ' = ' + fx('2' + C, 'π')], r), hint: 'Divide both sides by 2π.', steps: [rr + ' = ' + fx(C, '2π')] }; }
-    const a = r.int(2, 9), b = r.int(2, 6);
-    return { q: 'Make ' + x + ' the subject of ' + y + ' = ' + fx(x + ' + ' + a, b), ans: ansMC(x + ' = ' + b + y + ' ' + MINUS + ' ' + a, [x + ' = ' + fx(y + ' ' + MINUS + ' ' + a, b), x + ' = ' + b + y + ' + ' + a, x + ' = ' + b + '(' + y + ' + ' + a + ')'], r),
-      hint: 'Multiply both sides by ' + b + ', then subtract ' + a + '.', steps: [b + y + ' = ' + x + ' + ' + a, x + ' = ' + b + y + ' ' + MINUS + ' ' + a] };
+    if (t === 2) { const a = r.int(2, 9), b = r.int(2, 6);
+      return { q: 'Make ' + x + ' the subject of ' + y + ' = ' + fx(x + ' + ' + a, b), ans: ansMC(x + ' = ' + b + y + ' ' + MINUS + ' ' + a, [x + ' = ' + fx(y + ' ' + MINUS + ' ' + a, b), x + ' = ' + b + y + ' + ' + a, x + ' = ' + b + '(' + y + ' + ' + a + ')'], r),
+        hint: 'Multiply both sides by ' + b + ', then subtract ' + a + '.', steps: [b + y + ' = ' + x + ' + ' + a, x + ' = ' + b + y + ' ' + MINUS + ' ' + a] }; }
+    if (t === 3) { const vv = v('v'), u = v('u'), a = v('a'), tt = v('t');
+      return { q: 'Make ' + tt + ' the subject of ' + vv + ' = ' + u + ' + ' + a + tt, ans: ansMC(tt + ' = ' + fx(vv + ' ' + MINUS + ' ' + u, a), [tt + ' = ' + fx(vv + ' + ' + u, a), tt + ' = ' + fx(u + ' ' + MINUS + ' ' + vv, a), tt + ' = ' + a + '(' + vv + ' ' + MINUS + ' ' + u + ')'], r),
+        hint: 'Subtract ' + u + ' from both sides, then divide by ' + a + '.', steps: [vv + ' ' + MINUS + ' ' + u + ' = ' + a + tt, tt + ' = ' + fx(vv + ' ' + MINUS + ' ' + u, a)] }; }
+    const P = v('P'), l = v('l'), w = v('w');
+    return { q: 'Make ' + w + ' the subject of ' + P + ' = 2' + l + ' + 2' + w, ans: ansMC(w + ' = ' + fx(P + ' ' + MINUS + ' 2' + l, 2), [w + ' = ' + fx(P + ' + 2' + l, 2), w + ' = ' + fx(P, 2) + ' ' + MINUS + ' 2' + l, w + ' = 2(' + P + ' ' + MINUS + ' 2' + l + ')'], r),
+      hint: 'Subtract 2' + l + ' first, then divide by 2.', steps: [P + ' ' + MINUS + ' 2' + l + ' = 2' + w, w + ' = ' + fx(P + ' ' + MINUS + ' 2' + l, 2)] };
   } });
 
   def({ id: 'y9-expr-formula', year: Y, topic: 'expr', tier: 2, quick: false, gen: function (r) {
@@ -319,16 +326,30 @@
       ['how much exercise students at a school do each week', 'Asking only students in the school basketball team'],
       ['how people in a town usually travel to work', 'Asking people waiting at a bus stop'],
       ['how many books students read each month', 'Asking only students who are in the library'],
-      ['how much time teenagers spend on social media', 'Asking only students in the school computer club']]);
-    const fair = ['Choosing 50 students at random from the school register', 'Choosing 10 students at random from each year group', 'Choosing every 10th name from an alphabetical list of students'];
-    const fairQ = sc[0].indexOf('town') >= 0 ? ['Choosing 100 adults at random from the town’s electoral list', 'Asking 20 adults at random in each area of the town', 'Choosing every 20th house on a list of all the houses'] : fair;
+      ['how much time teenagers spend on social media', 'Asking only students in the school computer club'],
+      ['whether students at a school like the canteen food', 'Asking only students who bring packed lunches from home'],
+      ['how much money residents in a town spend on sports', 'Asking only customers leaving a local gym'],
+      ['how often students at a school walk to school', 'Asking only students arriving at the bicycle shed'],
+      ['which music genre people in a town prefer', 'Asking only people leaving a rock concert']]);
+    const fairSchool = ['Choosing 50 students at random from the school register', 'Choosing 10 students at random from each year group', 'Choosing every 10th name from an alphabetical list of students'];
+    const fairTown = ['Choosing 100 adults at random from the town’s electoral list', 'Asking 20 adults at random in each area of the town', 'Choosing every 20th house on a list of all the houses'];
+    const fairQ = sc[0].indexOf('town') >= 0 ? fairTown : fairSchool;
     return { q: 'A survey is planned to find out ' + sc[0] + '. Which sampling method is most likely to be BIASED?', ans: ansMC(sc[1], fairQ, r), hint: 'Biased means the sample does not represent everyone fairly.',
       steps: ['“' + sc[1] + '” only includes a group that is likely to give unusual answers, so it is biased.'] };
   } });
 
   def({ id: 'y9-inv-type', year: Y, topic: 'inv', tier: 1, quick: true, mc2: true, gen: function (r) {
-    const it = r.pick([['heights you measure yourself in your class', 'Primary data'], ['rainfall figures downloaded from a weather website', 'Secondary data'], ['answers to a questionnaire you give to your friends', 'Primary data'],
-      ['population figures from a government report', 'Secondary data'], ['reaction times you record in a science experiment', 'Primary data'], ['football results printed in a newspaper', 'Secondary data']]);
+    const it = r.pick([
+      ['heights you measure yourself in your class', 'Primary data'],
+      ['rainfall figures downloaded from a weather website', 'Secondary data'],
+      ['answers to a questionnaire you give to your friends', 'Primary data'],
+      ['population figures from a government report', 'Secondary data'],
+      ['reaction times you record in a science experiment', 'Primary data'],
+      ['football results printed in a newspaper', 'Secondary data'],
+      ['traffic counts you tally outside your school gate', 'Primary data'],
+      ['house prices taken from an online property database', 'Secondary data'],
+      ['shoe sizes you ask 30 students in your school for', 'Primary data'],
+      ['world life-expectancy tables in a geography textbook', 'Secondary data']]);
     return { q: 'Is this primary data or secondary data?<br><b>' + it[0].charAt(0).toUpperCase() + it[0].slice(1) + '</b>', ans: M.ansMCOrdered(['Primary data', 'Secondary data'], it[1], r),
       hint: 'Primary data is collected by you. Secondary data was collected by someone else.', steps: [it[1] === 'Primary data' ? 'You collected it yourself, so it is primary data.' : 'Someone else collected it, so it is secondary data.'] };
   } });
@@ -347,7 +368,6 @@
 
   def({ id: 'y9-meas-semi', year: Y, topic: 'meas', tier: 2, quick: false, gen: function (r) {
     const rad = r.pick([2, 4, 5, 6, 10]), half = M.clean(3.14 * rad * rad / 2);
-    if (r.chance(0.5)) return { q: 'Find the area of a semicircle with diameter ' + 2 * rad + ' cm. Use π = 3.14.', ans: ansNum(half), hint: 'Area of a semicircle = ½ × π' + sq(v('r')) + '.', steps: ['Radius = ' + rad + ' cm', '½ × 3.14 × ' + rad * rad + ' = ' + fmt(half) + ' cm²'] };
     const w = r.int(5, 20), A = M.clean(w * 2 * rad + half);
     return { q: 'The shape is made from a rectangle and a semicircle. Find its total area, in cm². Use π = 3.14.', dg: DG.rectSemi(w, 2 * rad), ans: ansNum(A), hint: 'Add the rectangle area and the semicircle area. The semicircle’s diameter is ' + 2 * rad + ' cm.',
       steps: ['Rectangle: ' + w + ' × ' + 2 * rad + ' = ' + w * 2 * rad + ' cm²', 'Semicircle: ½ × 3.14 × ' + pow(rad, 2) + ' = ' + fmt(half) + ' cm²', 'Total = ' + fmt(A) + ' cm²'] };
@@ -425,7 +445,13 @@
 
   def({ id: 'y9-seq-quadmc', year: Y, topic: 'seq', tier: 2, quick: false, gen: function (r) {
     const t = r.int(0, 2);
-    if (t === 2) { const terms = [1, 8, 27, 64]; return { q: 'Which is the <i>n</i>th term of this sequence?<br><b>' + terms.join(', ') + ', …</b>', ans: ansMC(n + '<sup>3</sup>', [sq(n), '3' + n, lin([[7, n], [-6, '']])], r), hint: 'Look for cube numbers.', steps: ['1 = 1<sup>3</sup>, 8 = 2<sup>3</sup>, 27 = 3<sup>3</sup>, 64 = 4<sup>3</sup>', 'So the <i>n</i>th term is ' + n + '<sup>3</sup>.'] }; }
+    if (t === 2) {
+      const c = r.int(-3, 5), terms = [1, 2, 3, 4].map(function (k) { return k * k * k + c; });
+      const correct = c === 0 ? n + '<sup>3</sup>' : n + '<sup>3</sup>' + op(c);
+      const ds = c === 0 ? [sq(n), '3' + n, lin([[7, n], [-6, '']])] : [sq(n) + op(c), '3' + n + op(c), n + '<sup>3</sup>' + op(-c)];
+      return { q: 'Which is the <i>n</i>th term of this sequence?<br><b>' + terms.map(fmt).join(', ') + ', …</b>', ans: ansMC(correct, ds, r), hint: 'Compare each term with the cube numbers 1, 8, 27, 64.',
+        steps: ['Cube numbers: 1, 8, 27, 64', c === 0 ? 'Each term is a cube number.' : 'Each term is ' + (c > 0 ? c + ' more' : (-c) + ' less') + ' than a cube number.', 'So the <i>n</i>th term is ' + correct + '.'] };
+    }
     const c = t === 0 ? r.int(1, 9) : -r.int(1, 5), terms = [1, 2, 3, 4, 5].map(function (k) { return k * k + c; }), correct = sq(n) + op(c);
     return { q: 'Which is the <i>n</i>th term of this sequence?<br><b>' + terms.map(fmt).join(', ') + ', …</b>', ans: ansMC(correct, [lin([[1, sq(n)], [c + 1, '']]), lin([[3, n], [c - 2, '']]), sq(n) + op(-c), '(' + n + op(c) + ')<sup>2</sup>'], r),
       hint: 'Compare each term with the square numbers 1, 4, 9, 16, 25.', steps: ['Square numbers: 1, 4, 9, 16, 25', 'Each term is ' + (c > 0 ? c + ' more' : (-c) + ' less') + ' than a square number.', 'So the <i>n</i>th term is ' + correct + '.'] };
@@ -489,9 +515,15 @@
 
   /* ===== Unit 11 Ratio and proportion ===== */
   def({ id: 'y9-ratio-direct', year: Y, topic: 'ratio', tier: 1, quick: true, gen: function (r) {
-    const k = r.int(2, 9), x1 = r.int(2, 6), x2 = r.intNot(3, 15, [x1]);
-    return { q: v('y') + ' is directly proportional to ' + x + '. When ' + x + ' = ' + x1 + ', ' + y + ' = ' + k * x1 + '. Find ' + y + ' when ' + x + ' = ' + x2 + '.', ans: ansNum(k * x2), hint: 'Find how much ' + y + ' is for each 1 of ' + x + '.',
-      steps: [y + ' ÷ ' + x + ' = ' + k * x1 + ' ÷ ' + x1 + ' = ' + k, y + ' = ' + k + ' × ' + x2 + ' = ' + k * x2] };
+    if (r.chance(0.5)) {
+      const k = r.int(2, 9), x1 = r.int(2, 6), x2 = r.intNot(3, 15, [x1]);
+      return { q: v('y') + ' is directly proportional to ' + x + '. When ' + x + ' = ' + x1 + ', ' + y + ' = ' + k * x1 + '. Find ' + y + ' when ' + x + ' = ' + x2 + '.', ans: ansNum(k * x2), hint: 'Find how much ' + y + ' is for each 1 of ' + x + '.',
+        steps: [y + ' ÷ ' + x + ' = ' + k * x1 + ' ÷ ' + x1 + ' = ' + k, y + ' = ' + k + ' × ' + x2 + ' = ' + k * x2] };
+    }
+    const n1 = r.pick([2, 4, 5, 6, 8]), n2 = r.intNot(3, 12, [n1]), per = r.pick([25, 30, 40, 50, 60, 75]), amt = per * n1, res = M.clean(per * n2);
+    const ing = r.pick([['flour', 'g'], ['rice', 'g'], ['coconut milk', 'ml'], ['sugar', 'g']]);
+    return { q: 'A recipe for ' + n1 + ' people uses ' + amt + ' ' + ing[1] + ' of ' + ing[0] + '. How much ' + ing[0] + ', in ' + ing[1] + ', is needed for ' + n2 + ' people?', ans: ansNum(res), hint: 'Find the amount for 1 person first.',
+      steps: ['For 1 person: ' + amt + ' ÷ ' + n1 + ' = ' + per + ' ' + ing[1], 'For ' + n2 + ': ' + per + ' × ' + n2 + ' = ' + fmt(res) + ' ' + ing[1]] };
   } });
 
   def({ id: 'y9-ratio-inverse', year: Y, topic: 'ratio', tier: 2, quick: true, gen: function (r) {
@@ -514,13 +546,6 @@
     return { q: v('a') + ' : ' + v('b') + ' = ' + p + ' : ' + q + ' and ' + v('b') + ' : ' + v('c') + ' = ' + s + ' : ' + t + '. Find ' + v('a') + ' : ' + v('c') + ' in its simplest form.',
       ans: ansMC(correct, [p + ' : ' + t, (p * t) / gcd(p * t, q * s) + ' : ' + (q * s) / gcd(p * t, q * s), (p + s) + ' : ' + (q + t)], r), hint: 'Make the ' + v('b') + ' parts the same: use ' + q * s + '.',
       steps: [v('a') + ' : ' + v('b') + ' = ' + p * s + ' : ' + q * s, v('b') + ' : ' + v('c') + ' = ' + q * s + ' : ' + q * t, v('a') + ' : ' + v('c') + ' = ' + A + ' : ' + C + (g > 1 ? ' = ' + correct : '')] };
-  } });
-
-  def({ id: 'y9-ratio-recipe', year: Y, topic: 'ratio', tier: 2, quick: false, gen: function (r) {
-    const n1 = r.pick([2, 4, 5, 6, 8]), n2 = r.intNot(3, 12, [n1]), per = r.pick([25, 30, 40, 50, 60, 75]), amt = per * n1, res = M.clean(per * n2);
-    const ing = r.pick([['flour', 'g'], ['rice', 'g'], ['coconut milk', 'ml'], ['sugar', 'g']]);
-    return { q: 'A recipe for ' + n1 + ' people uses ' + amt + ' ' + ing[1] + ' of ' + ing[0] + '. How much ' + ing[0] + ', in ' + ing[1] + ', is needed for ' + n2 + ' people?', ans: ansNum(res), hint: 'Find the amount for 1 person first.',
-      steps: ['For 1 person: ' + amt + ' ÷ ' + n1 + ' = ' + per + ' ' + ing[1], 'For ' + n2 + ': ' + per + ' × ' + n2 + ' = ' + fmt(res) + ' ' + ing[1]] };
   } });
 
   /* ===== Unit 12 Probability ===== */
@@ -553,8 +578,15 @@
   } });
 
   def({ id: 'y9-prob-sample', year: Y, topic: 'prob', tier: 2, quick: false, gen: function (r) {
-    const ev = r.pick([['the product is even', function (a, b) { return (a * b) % 2 === 0; }], ['the total is 10 or more', function (a, b) { return a + b >= 10; }], ['both dice show the same number', function (a, b) { return a === b; }],
-      ['the total is a prime number', function (a, b) { const s = a + b; return [2, 3, 5, 7, 11].indexOf(s) >= 0; }], ['the difference between the scores is 2', function (a, b) { return Math.abs(a - b) === 2; }]]);
+    const ev = r.pick([
+      ['the product is even', function (a, b) { return (a * b) % 2 === 0; }],
+      ['the total is 10 or more', function (a, b) { return a + b >= 10; }],
+      ['both dice show the same number', function (a, b) { return a === b; }],
+      ['the total is a prime number', function (a, b) { const s = a + b; return [2, 3, 5, 7, 11].indexOf(s) >= 0; }],
+      ['the difference between the scores is 2', function (a, b) { return Math.abs(a - b) === 2; }],
+      ['the total is 5 or less', function (a, b) { return a + b <= 5; }],
+      ['the product is greater than 20', function (a, b) { return a * b > 20; }],
+      ['both dice show odd numbers', function (a, b) { return a % 2 === 1 && b % 2 === 1; }]]);
     let cnt = 0; for (let a = 1; a <= 6; a++) for (let b = 1; b <= 6; b++) if (ev[1](a, b)) cnt++;
     const f = fr(cnt, 36);
     return { q: 'Two fair six-sided dice are rolled. What is the probability that ' + ev[0] + '?', ans: ansFrac(cnt, 36, 'any', { show: F(cnt, 36) + (f.d !== 36 ? ' = ' + F(f.n, f.d) : '') }), hint: 'Use a 6 × 6 sample-space diagram (36 outcomes).',
@@ -627,7 +659,14 @@
   } });
 
   def({ id: 'y9-vol-planes', year: Y, topic: 'vol', tier: 1, quick: true, gen: function (r) {
-    const s = r.pick([['a cube', 9], ['a cuboid whose length, width and height are all different', 3], ['a square-based pyramid (with its top directly above the centre of the base)', 4], ['a triangular prism with equilateral triangle ends', 4], ['a cuboid with two square faces (not a cube)', 5]]);
+    const s = r.pick([
+      ['a cube', 9],
+      ['a cuboid whose length, width and height are all different', 3],
+      ['a square-based pyramid (with its top directly above the centre of the base)', 4],
+      ['a triangular prism with equilateral triangle ends', 4],
+      ['a cuboid with two square faces (not a cube)', 5],
+      ['a regular pentagonal prism', 6],
+      ['a regular hexagonal prism', 7]]);
     return { q: 'How many planes of symmetry does ' + s[0] + ' have?', ans: ansNum(s[1]), hint: 'A plane of symmetry cuts the solid into two mirror-image halves.', steps: [s[0].charAt(0).toUpperCase() + s[0].slice(1) + ' has ' + s[1] + ' planes of symmetry.'] };
   } });
 
@@ -650,9 +689,17 @@
   } });
 
   def({ id: 'y9-stats-corr', year: Y, topic: 'stats', tier: 1, quick: true, gen: function (r) {
-    const it = r.pick([['the number of hours spent revising and the test score', 'Positive correlation'], ['the outside temperature and the number of hot drinks sold', 'Negative correlation'],
-      ['the age of a car and its value', 'Negative correlation'], ['a student’s height and their arm span', 'Positive correlation'], ['a student’s shoe size and the month they were born', 'No correlation'],
-      ['the number of hours of sunshine and the number of ice creams sold', 'Positive correlation'], ['a person’s height and the number of letters in their name', 'No correlation']]);
+    const it = r.pick([
+      ['the number of hours spent revising and the test score', 'Positive correlation'],
+      ['the outside temperature and the number of hot drinks sold', 'Negative correlation'],
+      ['the age of a car and its value', 'Negative correlation'],
+      ['a student’s height and their arm span', 'Positive correlation'],
+      ['a student’s shoe size and the month they were born', 'No correlation'],
+      ['the number of hours of sunshine and the number of ice creams sold', 'Positive correlation'],
+      ['a person’s height and the number of letters in their name', 'No correlation'],
+      ['the distance driven and the amount of fuel left in the tank', 'Negative correlation'],
+      ['the speed of a runner and the time taken to finish a 100 m race', 'Negative correlation'],
+      ['the mass of apples bought and the total cost', 'Positive correlation']]);
     return { q: 'A scatter graph is drawn to compare ' + it[0] + '. What type of correlation would you expect?', ans: M.ansMCOrdered(['Positive correlation', 'Negative correlation', 'No correlation'], it[1], r),
       hint: 'Positive: both increase together. Negative: one increases as the other decreases.', steps: [it[1] === 'No correlation' ? 'There is no link between these two things.' : it[1] === 'Positive correlation' ? 'As one increases, the other tends to increase.' : 'As one increases, the other tends to decrease.', 'Answer: ' + it[1].toLowerCase()] };
   } });
